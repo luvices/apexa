@@ -53,4 +53,9 @@ This document records design and implementation decisions made during the build 
 - **Layout Ownership:** Layout positioning, sizing, and visibility are configured on the PC dashboard (`127.0.0.1:8080`) and pushed live over WebSocket to the phone (`/c`), keeping the mobile screen uncluttered during driving. Custom layouts persist locally in `.apexa/layout.json` (gitignored) so the repository stays clean.
 - **Fail-Safe Watchdog:** A 50 ms server watchdog loop resets all virtual gamepad axes and buttons to neutral if no valid state packet arrives within 300 ms, even if the WebSocket TCP connection has not yet closed.
 
+## 10. Virtual Landscape Rotation & Future Hosted UI (`apexa.luvices.com`)
+- **Virtual Landscape:** When the phone viewport is portrait (`innerHeight > innerWidth`, e.g., when iOS/Android portrait rotation lock is active), the controller shell rotates 90 degrees into a horizontal cockpit automatically, aligns `CockpitInputController` pointer axes (`clientX` vs `clientY`), and passes the virtual screen angle to `ComplementaryWheelEstimator` so steering and pedals remain accurate without toggling OS rotation lock.
+- **Hosted Frontend Support:** The controller frontend accepts an optional `?host=<ip:port>` target for WebSocket connections (defaulting to `location.host`), and the server supports `APEXA_ALLOWED_ORIGINS` so a future hosted frontend (such as `https://apexa.luvices.com`) can pair with the local Windows server over LAN WSS without weakening local origin checks by default.
+
+
 
