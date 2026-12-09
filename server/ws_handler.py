@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 
 from aiohttp import WSMsgType, web
 
+from .gamepad import VirtualGamepad
 from .net import NetworkInterface, detect_lan_interfaces, get_primary_lan_ip
 from .protocol import (
     DEFAULT_CONFIG,
@@ -57,6 +58,7 @@ class SessionManager:
         interfaces: list[NetworkInterface] | None = None,
         lan_port: int = 8443,
         max_controllers: int = 1,
+        gamepad: VirtualGamepad | None = None,
     ) -> None:
         self.interfaces: list[NetworkInterface] = (
             interfaces if interfaces is not None else detect_lan_interfaces()
@@ -64,11 +66,16 @@ class SessionManager:
         self.selected_ip: str = get_primary_lan_ip(self.interfaces)
         self.lan_port: int = lan_port
         self.max_controllers: int = max_controllers
+        self.gamepad: VirtualGamepad = (
+            gamepad if gamepad is not None else VirtualGamepad()
+        )
         self.token: str = self._new_token()
         self.config: dict[str, Any] = dict(DEFAULT_CONFIG)
         self.active_sessions: dict[int, ControllerSession] = {}
         self.dashboards: set[web.WebSocketResponse] = set()
         self._allowed_hosts: set[str] = self._compute_allowed_hosts()
+        self._last_input_broadcast: float = 0.0
+        self._last_broadcast_buttons: int = 0
 
     @staticmethod
     def _new_token() -> str:
@@ -117,6 +124,12 @@ class SessionManager:
                 "rttMs": primary_session.rtt_ms,
                 "lastSeq": primary_session.last_seq,
             }
+            input_preview = {
+                "steer": primary_session.state.steer,
+                "throttle": primary_session.state.throttle,
+                "brake": primary_session.state.brake,
+                "buttons": primary_session.state.buttons,
+            }
         else:
             controller_info = {
                 "connected": False,
@@ -124,6 +137,12 @@ class SessionManager:
                 "deviceName": None,
                 "rttMs": None,
                 "lastSeq": None,
+            }
+            input_preview = {
+                "steer": 0,
+                "throttle": 0,
+                "brake": 0,
+                "buttons": 0,
             }
 
         return {
@@ -135,8 +154,22 @@ class SessionManager:
             "connectUrl": connect_url,
             "qrSvg": generate_qr_svg(connect_url),
             "controller": controller_info,
+            "vigem": self.gamepad.to_status_dict(),
+            "inputPreview": input_preview,
             "config": dict(self.config),
         }
+
+    async def _maybe_broadcast_input(self, state: ControllerState) -> None:
+        """Throttle live input preview updates to dashboard (~30 Hz, immediate on button edge)."""
+        if not self.dashboards:
+            return
+        now = time.monotonic()
+        buttons_changed = state.buttons != self._last_broadcast_buttons
+        if not buttons_changed and (now - self._last_input_broadcast) < 0.033:
+            return
+        self._last_input_broadcast = now
+        self._last_broadcast_buttons = state.buttons
+        await self.broadcast_dashboard()
 
     async def broadcast_dashboard(self) -> None:
         """Push current snapshot to all connected local dashboard tabs."""
@@ -172,6 +205,7 @@ class SessionManager:
         for cid, session in list(self.active_sessions.items()):
             self.active_sessions.pop(cid, None)
             session.request_close(4003, b"token_rotated")
+        self.gamepad.reset_neutral()
         await self.broadcast_dashboard()
         return self.token
 
@@ -180,6 +214,7 @@ class SessionManager:
         for cid, session in list(self.active_sessions.items()):
             self.active_sessions.pop(cid, None)
             session.request_close(1001, b"server_shutdown")
+        self.gamepad.close()
         for dash_ws in list(self.dashboards):
             self.dashboards.discard(dash_ws)
             if not dash_ws.closed:
@@ -275,6 +310,7 @@ class SessionManager:
             previous = self.active_sessions.pop(controller_id, None)
             if previous is not None:
                 previous.request_close(4002, b"replaced")
+            self.gamepad.reset_neutral()
 
             now = time.monotonic()
             session = ControllerSession(
@@ -330,6 +366,8 @@ class SessionManager:
                         session.last_seq = state.seq
                         session.last_packet_at = time.monotonic()
                         session.state = state
+                        self.gamepad.apply_state(state)
+                        await self._maybe_broadcast_input(state)
                     elif msg.type == WSMsgType.TEXT:
                         try:
                             data = json.loads(msg.data)
@@ -366,6 +404,7 @@ class SessionManager:
                 and self.active_sessions.get(controller_id) is session
             ):
                 self.active_sessions.pop(controller_id, None)
+                self.gamepad.reset_neutral()
                 await self.broadcast_dashboard()
 
         return ws

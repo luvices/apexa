@@ -10,6 +10,7 @@ import webbrowser
 
 from aiohttp import web
 
+from .gamepad import VirtualGamepad
 from .net import detect_lan_interfaces
 from .tls import create_ssl_context
 from .ws_handler import SessionManager
@@ -27,6 +28,7 @@ class ApexaServer:
         dashboard_port: int = 8080,
         cert_dir: Path | None = None,
         web_dist_dir: Path | None = None,
+        gamepad: VirtualGamepad | None = None,
     ) -> None:
         self._requested_lan_port = lan_port
         self._requested_dashboard_port = dashboard_port
@@ -39,6 +41,7 @@ class ApexaServer:
         self.session_manager = SessionManager(
             interfaces=self.interfaces,
             lan_port=lan_port,
+            gamepad=gamepad,
         )
 
         self._controller_runner: web.AppRunner | None = None

@@ -1,0 +1,17 @@
+{
+  "axes": {
+    "steer": "LEFT_STICK_X",
+    "throttle": "RIGHT_TRIGGER",
+    "brake": "LEFT_TRIGGER"
+  },
+  "buttons": {
+    "SHIFT_UP": "XUSB_GAMEPAD_RIGHT_SHOULDER",
+    "SHIFT_DOWN": "XUSB_GAMEPAD_LEFT_SHOULDER",
+    "DRS": "XUSB_GAMEPAD_A",
+    "LOOK_BACK": "XUSB_GAMEPAD_RIGHT_THUMB",
+    "PIT_PAUSE": "XUSB_GAMEPAD_START",
+    "MENU": "XUSB_GAMEPAD_BACK",
+    "BTN_1": "XUSB_GAMEPAD_X",
+    "BTN_2": "XUSB_GAMEPAD_Y"
+  }
+}
