@@ -10,9 +10,11 @@ from aiohttp import ClientSession, WSMsgType, WSServerHandshakeError
 from cryptography import x509
 import pytest
 
+from server.gamepad import VirtualGamepad, XUSB_BUTTON_CODES
 from server.main import ApexaServer
-from server.protocol import PROTOCOL_VERSION
+from server.protocol import ButtonMask, ControllerState, PROTOCOL_VERSION, pack_state
 from server.tls import ensure_tls_cert
+from tests.test_gamepad import MockBackend
 
 
 def _read_san_ips(cert_path: Path) -> set[str]:
@@ -49,10 +51,12 @@ def _insecure_client_ssl() -> ssl.SSLContext:
 
 @pytest.mark.asyncio
 async def test_dashboard_api_and_ws_auth_flow(tmp_path: Path) -> None:
+    backend = MockBackend()
     server = ApexaServer(
         lan_port=0,
         dashboard_port=0,
         cert_dir=tmp_path / "certs",
+        gamepad=VirtualGamepad(backend_factory=lambda: backend),
     )
     await server.start()
     try:
@@ -198,5 +202,99 @@ async def test_dashboard_api_and_ws_auth_flow(tmp_path: Path) -> None:
                         )
                         err_old = json.loads((await ctrl_ws_old.receive()).data)
                         assert err_old["code"] == "bad_token"
+    finally:
+        await server.stop()
+
+
+@pytest.mark.asyncio
+async def test_binary_input_updates_gamepad_and_resets_on_disconnect(
+    tmp_path: Path,
+) -> None:
+    backend = MockBackend()
+    gamepad = VirtualGamepad(backend_factory=lambda: backend)
+    server = ApexaServer(
+        lan_port=0,
+        dashboard_port=0,
+        cert_dir=tmp_path / "certs",
+        gamepad=gamepad,
+    )
+    await server.start()
+    try:
+        lan_base = f"https://127.0.0.1:{server.lan_port}"
+        ws_ctrl_url = f"wss://127.0.0.1:{server.lan_port}/ws/controller"
+        dash_base = f"http://127.0.0.1:{server.dashboard_port}"
+
+        async with ClientSession() as client:
+            async with client.ws_connect(
+                ws_ctrl_url,
+                ssl=_insecure_client_ssl(),
+                headers={"Origin": lan_base},
+            ) as ctrl_ws:
+                await ctrl_ws.send_str(
+                    json.dumps(
+                        {
+                            "type": "hello",
+                            "token": server.session_manager.token,
+                            "deviceName": "InputPhone",
+                            "protocol": PROTOCOL_VERSION,
+                        }
+                    )
+                )
+                welcome = json.loads((await ctrl_ws.receive()).data)
+                assert welcome["type"] == "welcome"
+
+                # Send seq 10
+                pkt_10 = pack_state(
+                    ControllerState(
+                        seq=10,
+                        steer=12000,
+                        throttle=210,
+                        brake=30,
+                        buttons=int(ButtonMask.SHIFT_UP | ButtonMask.BTN_1),
+                    )
+                )
+                await ctrl_ws.send_bytes(pkt_10)
+
+                # Send stale seq 9 (must be dropped)
+                pkt_9 = pack_state(
+                    ControllerState(
+                        seq=9,
+                        steer=-30000,
+                        throttle=0,
+                        brake=255,
+                        buttons=0,
+                    )
+                )
+                await ctrl_ws.send_bytes(pkt_9)
+
+                # Send ping as roundtrip fence to ensure server processed both binary frames
+                await ctrl_ws.send_str(json.dumps({"type": "ping", "t": 1.0}))
+                pong = json.loads((await ctrl_ws.receive()).data)
+                assert pong["type"] == "pong"
+
+                assert backend.left_x == 12000
+                assert backend.rt == 210
+                assert backend.lt == 30
+                assert backend.pressed == {
+                    XUSB_BUTTON_CODES["XUSB_GAMEPAD_RIGHT_SHOULDER"],
+                    XUSB_BUTTON_CODES["XUSB_GAMEPAD_X"],
+                }
+
+                # Dashboard /api/state reflects live inputPreview and vigem status
+                async with client.get(f"{dash_base}/api/state") as resp:
+                    snap = await resp.json()
+                    assert snap["vigem"]["available"] is True
+                    assert snap["inputPreview"]["steer"] == 12000
+                    assert snap["inputPreview"]["throttle"] == 210
+
+            # After controller disconnects, gamepad must reset to neutral
+            for _ in range(20):
+                if backend.left_x == 0 and backend.rt == 0 and not backend.pressed:
+                    break
+                await __import__("asyncio").sleep(0.02)
+            assert backend.left_x == 0
+            assert backend.rt == 0
+            assert backend.lt == 0
+            assert backend.pressed == set()
     finally:
         await server.stop()
