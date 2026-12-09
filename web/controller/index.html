@@ -21,6 +21,7 @@
         </div>
       </header>
 
+      <!-- Step 0: Connection / Error Status -->
       <section id="status-card" class="card status-card" aria-live="polite">
         <h1 id="stage-heading" class="stage-heading">Establishing link</h1>
         <p id="stage-message" class="stage-message">
@@ -38,29 +39,129 @@
           </div>
         </div>
 
-        <button id="retry-btn" class="btn-retry" type="button" hidden>
+        <button id="retry-btn" class="btn-primary" type="button" hidden>
           Reconnect
         </button>
       </section>
 
-      <section id="dummy-panel" class="dummy-panel" hidden>
-        <div class="card control-card">
-          <div class="control-head">
-            <label for="steer-slider" class="control-label">Steering (Left Stick X)</label>
-            <div class="control-head-right">
-              <strong id="steer-readout" class="control-value tabular">0%</strong>
-              <button id="center-steer-btn" class="btn-mini" type="button">Center</button>
+      <!-- Step 1: Start & Sensor Permission Gesture -->
+      <section id="start-card" class="card start-card" hidden>
+        <span class="step-kicker">READY TO RACE</span>
+        <h1 class="stage-heading">Aktifkan Sensor Setir</h1>
+        <p class="stage-message">
+          Tap tombol di bawah untuk mengizinkan akses gyro dan akselerometer pada browser HP.
+        </p>
+        <div id="sensor-error-box" class="inline-alert" role="alert" hidden>
+          <span id="sensor-error-text"></span>
+        </div>
+        <button id="start-btn" class="btn-primary" type="button">
+          Mulai
+        </button>
+        <button id="manual-fallback-btn" class="btn-ghost" type="button" hidden>
+          Lanjut dengan slider manual
+        </button>
+      </section>
+
+      <!-- Step 2: Two-Step Calibration -->
+      <section id="calibrate-card" class="card calibrate-card" hidden>
+        <div class="calib-top">
+          <span id="calib-step-label" class="step-kicker">KALIBRASI 1/2</span>
+          <span id="calib-angle-readout" class="calib-angle tabular">0.0°</span>
+        </div>
+
+        <div id="calib-step-1" class="calib-body">
+          <h1 class="stage-heading">Pegang HP Lurus</h1>
+          <p class="stage-message">
+            Posisikan HP dalam orientasi landscape lurus menghadap depan, lalu tap Center.
+          </p>
+          <button id="calib-center-btn" class="btn-primary" type="button">
+            Center
+          </button>
+        </div>
+
+        <div id="calib-step-2" class="calib-body" hidden>
+          <h1 class="stage-heading">Miringkan ke Kanan</h1>
+          <p class="stage-message">
+            Putar HP searah jarum jam ke kanan sekitar 25 derajat untuk deteksi arah otomatis, lalu tap Selesai.
+          </p>
+          <p id="calib-hint" class="calib-hint" role="status" hidden></p>
+          <div class="calib-actions">
+            <button id="calib-back-btn" class="btn-secondary" type="button">
+              Ulang Center
+            </button>
+            <button id="calib-done-btn" class="btn-primary" type="button">
+              Selesai
+            </button>
+          </div>
+        </div>
+
+        <button id="calib-skip-btn" class="btn-ghost" type="button">
+          Lewati ke Drive
+        </button>
+      </section>
+
+      <!-- Step 3: Active Drive Console (M3 Gyro + Test Pedals/Buttons) -->
+      <section id="drive-panel" class="drive-panel" hidden>
+        <div class="card wheel-card">
+          <div class="wheel-toolbar">
+            <button id="quick-center-btn" class="btn-mini" type="button">
+              <span id="center-icon" class="btn-icon"></span>
+              <span>Center</span>
+            </button>
+            <button id="open-calib-btn" class="btn-mini" type="button">
+              <span>Kalibrasi</span>
+            </button>
+            <button id="open-settings-btn" class="btn-mini" type="button" aria-label="Open steering settings">
+              <span id="settings-icon" class="btn-icon"></span>
+              <span>Settings</span>
+            </button>
+          </div>
+
+          <div class="wheel-stage">
+            <svg
+              id="wheel-svg"
+              class="wheel-svg"
+              viewBox="0 0 180 180"
+              width="148"
+              height="148"
+              aria-hidden="true"
+            >
+              <circle cx="90" cy="90" r="72" fill="none" stroke="#2A2F36" stroke-width="14" />
+              <path
+                d="M 42 36 A 72 72 0 0 1 138 36"
+                fill="none"
+                stroke="#FF5A1F"
+                stroke-width="14"
+                stroke-linecap="round"
+              />
+              <rect x="86" y="12" width="8" height="16" rx="2" fill="#F2F4F7" />
+              <path d="M 22 90 H 66 M 114 90 H 158 M 90 114 V 158" stroke="#8B95A1" stroke-width="10" stroke-linecap="round" />
+              <circle cx="90" cy="90" r="22" fill="#1C2026" stroke="#FF5A1F" stroke-width="3" />
+              <circle cx="90" cy="90" r="6" fill="#22D3EE" />
+            </svg>
+
+            <div class="wheel-metrics">
+              <strong id="wheel-deg-readout" class="wheel-deg tabular">0.0°</strong>
+              <span id="wheel-pct-readout" class="wheel-pct tabular">0%</span>
+              <span id="sensor-mode-badge" class="sensor-badge">Gyro + Accel</span>
             </div>
           </div>
-          <input
-            id="steer-slider"
-            class="range-control is-steer"
-            type="range"
-            min="-32768"
-            max="32767"
-            step="128"
-            value="0"
-          />
+
+          <div id="manual-steer-wrap" class="manual-steer-wrap" hidden>
+            <div class="control-head">
+              <label for="steer-slider" class="control-label">Manual Steer Fallback</label>
+              <button id="manual-center-btn" class="btn-mini" type="button">Zero</button>
+            </div>
+            <input
+              id="steer-slider"
+              class="range-control is-steer"
+              type="range"
+              min="-32768"
+              max="32767"
+              step="128"
+              value="0"
+            />
+          </div>
         </div>
 
         <div class="pedal-grid">
@@ -99,12 +200,63 @@
 
         <div class="card control-card">
           <div class="control-head">
-            <span class="control-label">Xbox 360 Buttons (Hold to press)</span>
-            <button id="reset-all-btn" class="btn-mini" type="button">Zero All</button>
+            <span class="control-label">Xbox 360 Buttons</span>
+            <button id="reset-all-btn" class="btn-mini" type="button">Zero Pedals</button>
           </div>
           <div id="dummy-buttons-grid" class="dummy-buttons-grid"></div>
         </div>
       </section>
+
+      <!-- Settings Slide-in Drawer -->
+      <div id="settings-backdrop" class="drawer-backdrop" hidden></div>
+      <aside
+        id="settings-drawer"
+        class="settings-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-title"
+        hidden
+      >
+        <div class="drawer-head">
+          <h2 id="settings-title" class="drawer-title">Steering Settings</h2>
+          <button id="close-settings-btn" class="btn-icon-only" type="button" aria-label="Close settings">
+            <span id="close-settings-icon"></span>
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          <label class="toggle-row" for="invert-toggle">
+            <div>
+              <strong>Invert Steering</strong>
+              <span>Balik arah kiri dan kanan setir</span>
+            </div>
+            <input id="invert-toggle" class="switch-input" type="checkbox" />
+          </label>
+
+          <div class="config-summary">
+            <div class="summary-item">
+              <span>Range</span>
+              <strong id="cfg-range" class="tabular">60°</strong>
+            </div>
+            <div class="summary-item">
+              <span>Deadzone</span>
+              <strong id="cfg-deadzone" class="tabular">2.0°</strong>
+            </div>
+            <div class="summary-item">
+              <span>Curve</span>
+              <strong id="cfg-curve" class="tabular">0%</strong>
+            </div>
+            <div class="summary-item">
+              <span>One Euro</span>
+              <strong id="cfg-smooth" class="tabular">1.2 / 0.02</strong>
+            </div>
+          </div>
+
+          <button id="drawer-recalib-btn" class="btn-secondary" type="button">
+            Buka Kalibrasi Ulang
+          </button>
+        </div>
+      </aside>
     </main>
 
     <script type="module" src="./main.ts"></script>
