@@ -436,3 +436,58 @@ async def test_failsafe_300ms_and_layout_sync(tmp_path: Path) -> None:
                 assert pushed_layout["layout"]["pedalMode"] == "split"
     finally:
         await server.stop()
+
+
+@pytest.mark.asyncio
+async def test_telemetry_snapshot_and_custom_origin_env(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("APEXA_ALLOWED_ORIGINS", "https://apexa.luvices.com")
+    backend = MockBackend()
+    server = ApexaServer(
+        lan_port=0,
+        dashboard_port=0,
+        cert_dir=tmp_path / "certs",
+        gamepad=VirtualGamepad(backend_factory=lambda: backend),
+        layout_path=tmp_path / "layout.json",
+    )
+    await server.start()
+    try:
+        ws_ctrl_url = f"wss://127.0.0.1:{server.lan_port}/ws/controller"
+        dash_base = f"http://127.0.0.1:{server.dashboard_port}"
+
+        async with ClientSession() as client:
+            async with client.ws_connect(
+                ws_ctrl_url,
+                ssl=_insecure_client_ssl(),
+                headers={"Origin": "https://apexa.luvices.com"},
+            ) as ctrl_ws:
+                await ctrl_ws.send_str(
+                    json.dumps(
+                        {
+                            "type": "hello",
+                            "token": server.session_manager.token,
+                            "deviceName": "HostedOriginPhone",
+                            "protocol": PROTOCOL_VERSION,
+                        }
+                    )
+                )
+                welcome = json.loads((await ctrl_ws.receive()).data)
+                assert welcome["type"] == "welcome"
+
+                await ctrl_ws.send_bytes(pack_state(ControllerState(seq=1, steer=500)))
+                await ctrl_ws.send_bytes(pack_state(ControllerState(seq=2, steer=1000)))
+                await ctrl_ws.send_str(
+                    json.dumps({"type": "ping", "t": 100.0, "rttMs": 14.5})
+                )
+                await ctrl_ws.receive()  # pong
+
+                async with client.get(f"{dash_base}/api/state") as resp:
+                    snap = await resp.json()
+                    tel = snap["telemetry"]
+                    assert tel["p50Ms"] == 14.5
+                    assert tel["p95Ms"] == 14.5
+                    assert tel["packetRateHz"] >= 2
+                    assert len(tel["rttSamples"]) == 1
+    finally:
+        await server.stop()
