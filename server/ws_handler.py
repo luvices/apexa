@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 import json
+import os
 from pathlib import Path
 import secrets
 import socket
@@ -27,6 +28,7 @@ from .protocol import (
     unpack_state,
 )
 from .qr import generate_qr_svg
+from .telemetry import TelemetryTracker
 
 HELLO_TIMEOUT_SECONDS = 5.0
 FAILSAFE_TIMEOUT_SECONDS = 0.300
@@ -83,6 +85,7 @@ class SessionManager:
         self.layout: dict[str, Any] = self._load_layout()
         self.active_sessions: dict[int, ControllerSession] = {}
         self.dashboards: set[web.WebSocketResponse] = set()
+        self.telemetry = TelemetryTracker()
         self._allowed_hosts: set[str] = self._compute_allowed_hosts()
         self._last_input_broadcast: float = 0.0
         self._last_broadcast_buttons: int = 0
@@ -115,6 +118,11 @@ class SessionManager:
         hosts.update(iface.ip for iface in self.interfaces)
         return hosts
 
+    @staticmethod
+    def _parse_extra_origins() -> set[str]:
+        raw = os.environ.get("APEXA_ALLOWED_ORIGINS", "")
+        return {o.strip().rstrip("/") for o in raw.split(",") if o.strip()}
+
     def refresh_interfaces(self) -> None:
         """Refresh detected LAN interfaces and keep selected IP valid."""
         self.interfaces = detect_lan_interfaces()
@@ -130,6 +138,9 @@ class SessionManager:
         """Verify that the WebSocket Origin matches an allowed local/LAN HTTPS origin."""
         if not origin:
             return False
+        normalized = origin.strip().rstrip("/")
+        if normalized in self._parse_extra_origins():
+            return True
         parsed = urlparse(origin)
         if parsed.scheme != "https":
             return False
@@ -185,6 +196,7 @@ class SessionManager:
             "controller": controller_info,
             "vigem": self.gamepad.to_status_dict(),
             "inputPreview": input_preview,
+            "telemetry": self.telemetry.snapshot(),
             "config": dict(self.config),
             "layout": self.layout,
         }
@@ -236,6 +248,7 @@ class SessionManager:
             self.active_sessions.pop(cid, None)
             session.request_close(4003, b"token_rotated")
         self.gamepad.reset_neutral()
+        self.telemetry.reset()
         await self.broadcast_dashboard()
         return self.token
 
@@ -398,6 +411,7 @@ class SessionManager:
             if previous is not None:
                 previous.request_close(4002, b"replaced")
             self.gamepad.reset_neutral()
+            self.telemetry.reset()
 
             now = time.monotonic()
             session = ControllerSession(
@@ -451,10 +465,12 @@ class SessionManager:
                             continue
                         if not is_newer_seq(state.seq, session.last_seq):
                             continue
+                        now_pkt = time.monotonic()
                         session.last_seq = state.seq
-                        session.last_packet_at = time.monotonic()
+                        session.last_packet_at = now_pkt
                         session.failsafe_triggered = False
                         session.state = state
+                        self.telemetry.record_packet(now_pkt)
                         self.gamepad.apply_state(state)
                         await self._maybe_broadcast_input(state)
                     elif msg.type == WSMsgType.TEXT:
@@ -472,6 +488,7 @@ class SessionManager:
                             rtt_val = data.get("rttMs")
                             if isinstance(rtt_val, (int, float)) and rtt_val >= 0:
                                 session.rtt_ms = round(float(rtt_val), 2)
+                                self.telemetry.record_rtt(session.rtt_ms)
                                 await self.broadcast_dashboard()
                         elif msg_type == "config":
                             patch = sanitize_config_patch(data)
@@ -494,6 +511,7 @@ class SessionManager:
             ):
                 self.active_sessions.pop(controller_id, None)
                 self.gamepad.reset_neutral()
+                self.telemetry.reset()
                 await self.broadcast_dashboard()
 
         return ws
