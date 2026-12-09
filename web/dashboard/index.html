@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Apexa Dashboard</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-block">
+          <div id="brand-logo" class="brand-logo"></div>
+          <span class="tagline">Find your apex.</span>
+        </div>
+        <div class="topbar-meta">
+          <span id="server-pill" class="status-pill is-ok">
+            <span class="dot" aria-hidden="true"></span>
+            <span>Local server active</span>
+          </span>
+        </div>
+      </header>
+
+      <div id="dashboard-error" class="error-banner" role="alert" hidden>
+        <span id="error-icon" class="banner-icon"></span>
+        <span id="error-text">Connection to local server lost. Reconnecting...</span>
+      </div>
+
+      <main class="dashboard-grid">
+        <section class="card connect-card" aria-labelledby="connect-heading">
+          <div class="card-header">
+            <h1 id="connect-heading" class="card-title">Connect your phone</h1>
+            <span class="port-tag tabular">WSS :8443</span>
+          </div>
+
+          <div id="qr-frame" class="qr-frame" aria-live="polite">
+            <div class="qr-loading">Generating QR...</div>
+          </div>
+
+          <div class="field-group">
+            <label for="network-select" class="field-label">Network adapter</label>
+            <select id="network-select" class="select-control"></select>
+          </div>
+
+          <div class="field-group">
+            <label for="connect-url" class="field-label">Pairing URL</label>
+            <div class="url-row">
+              <input
+                id="connect-url"
+                class="url-input tabular"
+                type="text"
+                readonly
+                value="Loading..."
+              />
+              <button id="copy-url-btn" class="btn btn-secondary" type="button">
+                <span id="copy-icon" class="btn-icon"></span>
+                <span id="copy-label">Copy</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-actions">
+            <button id="regen-token-btn" class="btn btn-primary" type="button">
+              <span id="regen-icon" class="btn-icon"></span>
+              <span>Regenerate Token</span>
+            </button>
+          </div>
+
+          <p class="hint-text">
+            Accept the local HTTPS certificate prompt on your phone browser if asked on first visit.
+          </p>
+        </section>
+
+        <section class="status-column" aria-label="Connection status">
+          <div class="status-strip">
+            <article class="card metric-card">
+              <span class="metric-label">Server</span>
+              <div class="metric-value-row">
+                <span class="dot dot-ok" aria-hidden="true"></span>
+                <strong id="status-server" class="metric-value">Running</strong>
+              </div>
+            </article>
+
+            <article class="card metric-card">
+              <span class="metric-label">Controller</span>
+              <div class="metric-value-row">
+                <span id="controller-dot" class="dot dot-wait" aria-hidden="true"></span>
+                <strong id="status-controller" class="metric-value">Waiting</strong>
+              </div>
+              <span id="status-device" class="metric-sub">No device paired</span>
+            </article>
+
+            <article class="card metric-card">
+              <span class="metric-label">Latency (RTT)</span>
+              <div class="metric-value-row">
+                <strong id="status-rtt" class="metric-value telemetry-num tabular">-- ms</strong>
+              </div>
+              <span id="status-rtt-note" class="metric-sub">Measured via ping/pong</span>
+            </article>
+          </div>
+
+          <article id="empty-state-panel" class="card stage-card">
+            <div class="stage-content">
+              <div id="wifi-icon" class="stage-icon"></div>
+              <h2 class="stage-title">Scan QR untuk mulai</h2>
+              <p class="stage-desc">
+                Open your phone camera and scan the QR code on the left. Keep your PC and phone on the same 5 GHz Wi-Fi network.
+              </p>
+            </div>
+          </article>
+
+          <article id="connected-panel" class="card stage-card is-connected" hidden>
+            <div class="stage-content">
+              <span class="connected-badge">LINK ESTABLISHED</span>
+              <h2 id="connected-device-title" class="stage-title">Phone connected</h2>
+              <p class="stage-desc">
+                WebSocket handshake verified and live RTT heartbeat active. Virtual Xbox 360 gamepad and telemetry gauges will appear in the next milestone.
+              </p>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

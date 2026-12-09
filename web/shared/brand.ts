@@ -1,0 +1,21 @@
+/**
+ * Inline SVG wordmark (`apexa`) with chevron-shaped 'a' and crisp motorsport SVG icons.
+ */
+
+export const APEXA_WORDMARK_SVG = `
+<svg class="brand-wordmark" viewBox="0 0 132 32" width="116" height="28" role="img" aria-label="apexa">
+  <!-- Chevron 'a' mark -->
+  <path d="M3 25L12.5 7H17.5L23.5 25H18.4L17 20.6H10.2L8.4 25H3ZM11.7 16.6H15.8L14 11.1L11.7 16.6Z" fill="#FF5A1F"/>
+  <path d="M1 25L8 12.5H10.6L4.6 25H1Z" fill="#FF5A1F" opacity="0.55"/>
+  <!-- 'pexa' geometric wordmark -->
+  <text x="28" y="24" fill="#F2F4F7" font-family="Rajdhani, sans-serif" font-weight="700" font-size="25" letter-spacing="0.04em">pexa</text>
+</svg>
+`.trim();
+
+export const ICONS = {
+  copy: `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M4 13H3.5A1.5 1.5 0 0 1 2 11.5v-8A1.5 1.5 0 0 1 3.5 2h8A1.5 1.5 0 0 1 13 3.5V4"/></svg>`,
+  check: `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>`,
+  refresh: `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 9.5a6.5 6.5 0 1 1-1.9-4.6L17 7.2"/><path d="M17 3.5v3.7h-3.7"/></svg>`,
+  wifi: `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5a11 11 0 0 1 15 0"/><path d="M5.5 10.7a6.8 6.8 0 0 1 9 0"/><path d="M8.5 13.8a2.5 2.5 0 0 1 3 0"/><circle cx="10" cy="16.5" r="0.8" fill="currentColor"/></svg>`,
+  alert: `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.2L17.5 16.5H2.5L10 3.2Z"/><path d="M10 8.2v3.8"/><circle cx="10" cy="14.2" r="0.7" fill="currentColor"/></svg>`,
+} as const;

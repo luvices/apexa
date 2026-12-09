@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Apexa Controller</title>
+  </head>
+  <body>
+    <main class="controller-shell">
+      <header class="ctrl-header">
+        <div id="ctrl-brand" class="ctrl-brand"></div>
+        <div class="ctrl-status-badge" id="conn-badge">
+          <span class="dot" id="conn-dot" aria-hidden="true"></span>
+          <span id="conn-text">Connecting</span>
+        </div>
+      </header>
+
+      <section class="card status-card" aria-live="polite">
+        <h1 id="stage-heading" class="stage-heading">Establishing link</h1>
+        <p id="stage-message" class="stage-message">
+          Authenticating pairing token with your PC.
+        </p>
+
+        <div class="telemetry-row">
+          <div class="telemetry-box">
+            <span class="box-label">Latency (RTT)</span>
+            <strong id="rtt-value" class="box-value tabular">-- ms</strong>
+          </div>
+          <div class="telemetry-box">
+            <span class="box-label">Controller Slot</span>
+            <strong id="slot-value" class="box-value tabular">#--</strong>
+          </div>
+        </div>
+
+        <button id="retry-btn" class="btn-retry" type="button" hidden>
+          Reconnect
+        </button>
+      </section>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
