@@ -90,6 +90,16 @@ class ApexaServer:
         await self.session_manager.regenerate_token()
         return web.json_response(self.session_manager.get_dashboard_snapshot())
 
+    async def _api_update_config(self, request: web.Request) -> web.Response:
+        try:
+            body = await request.json()
+        except Exception:
+            return web.json_response({"error": "Invalid JSON body"}, status=400)
+        if not isinstance(body, dict):
+            return web.json_response({"error": "Config must be an object"}, status=400)
+        await self.session_manager.update_config(body)
+        return web.json_response(self.session_manager.get_dashboard_snapshot())
+
     def _build_controller_app(self) -> web.Application:
         app = web.Application()
         app.router.add_get("/c", self._serve_controller_html)
@@ -105,6 +115,7 @@ class ApexaServer:
         app.router.add_get("/api/state", self._api_state)
         app.router.add_post("/api/network", self._api_select_network)
         app.router.add_post("/api/token/regenerate", self._api_regenerate_token)
+        app.router.add_post("/api/config", self._api_update_config)
         app.router.add_get("/ws/dashboard", self.session_manager.handle_dashboard_ws)
         assets_dir = self._dist_file("assets")
         if assets_dir.is_dir():

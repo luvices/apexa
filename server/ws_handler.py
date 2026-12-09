@@ -209,6 +209,21 @@ class SessionManager:
         await self.broadcast_dashboard()
         return self.token
 
+    async def update_config(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Validate, store, and push config changes to active controller and dashboards."""
+        patch = sanitize_config_patch(payload)
+        if patch:
+            self.config.update(patch)
+            msg = json.dumps({"type": "config", **self.config})
+            for session in list(self.active_sessions.values()):
+                if not session.ws.closed:
+                    try:
+                        await session.ws.send_str(msg)
+                    except Exception:
+                        pass
+            await self.broadcast_dashboard()
+        return dict(self.config)
+
     async def close_all(self) -> None:
         """Close all controller and dashboard WebSockets cleanly."""
         for cid, session in list(self.active_sessions.items()):
