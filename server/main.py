@@ -29,6 +29,7 @@ class ApexaServer:
         cert_dir: Path | None = None,
         web_dist_dir: Path | None = None,
         gamepad: VirtualGamepad | None = None,
+        layout_path: Path | None = None,
     ) -> None:
         self._requested_lan_port = lan_port
         self._requested_dashboard_port = dashboard_port
@@ -42,12 +43,14 @@ class ApexaServer:
             interfaces=self.interfaces,
             lan_port=lan_port,
             gamepad=gamepad,
+            layout_path=layout_path,
         )
 
         self._controller_runner: web.AppRunner | None = None
         self._dashboard_runner: web.AppRunner | None = None
         self._controller_site: web.TCPSite | None = None
         self._dashboard_site: web.TCPSite | None = None
+        self._watchdog_task: asyncio.Task[None] | None = None
 
     def _dist_file(self, *parts: str) -> Path:
         return self.web_dist_dir.joinpath(*parts)
@@ -100,6 +103,16 @@ class ApexaServer:
         await self.session_manager.update_config(body)
         return web.json_response(self.session_manager.get_dashboard_snapshot())
 
+    async def _api_update_layout(self, request: web.Request) -> web.Response:
+        try:
+            body = await request.json()
+        except Exception:
+            return web.json_response({"error": "Invalid JSON body"}, status=400)
+        if not isinstance(body, dict):
+            return web.json_response({"error": "Layout must be an object"}, status=400)
+        await self.session_manager.update_layout(body)
+        return web.json_response(self.session_manager.get_dashboard_snapshot())
+
     def _build_controller_app(self) -> web.Application:
         app = web.Application()
         app.router.add_get("/c", self._serve_controller_html)
@@ -116,6 +129,7 @@ class ApexaServer:
         app.router.add_post("/api/network", self._api_select_network)
         app.router.add_post("/api/token/regenerate", self._api_regenerate_token)
         app.router.add_post("/api/config", self._api_update_config)
+        app.router.add_post("/api/layout", self._api_update_layout)
         app.router.add_get("/ws/dashboard", self.session_manager.handle_dashboard_ws)
         assets_dir = self._dist_file("assets")
         if assets_dir.is_dir():
@@ -160,9 +174,20 @@ class ApexaServer:
         self.lan_port = self._extract_bound_port(self._controller_site)
         self.dashboard_port = self._extract_bound_port(self._dashboard_site)
         self.session_manager.set_lan_port(self.lan_port)
+        if self._watchdog_task is None:
+            self._watchdog_task = asyncio.create_task(
+                self.session_manager.run_failsafe_watchdog()
+            )
 
     async def stop(self) -> None:
         """Gracefully close sessions and stop both HTTP/HTTPS servers."""
+        if self._watchdog_task is not None:
+            self._watchdog_task.cancel()
+            try:
+                await self._watchdog_task
+            except asyncio.CancelledError:
+                pass
+            self._watchdog_task = None
         await self.session_manager.close_all()
         if self._controller_runner is not None:
             await self._controller_runner.cleanup()

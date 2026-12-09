@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 import json
+from pathlib import Path
 import secrets
 import socket
 import time
@@ -19,13 +20,18 @@ from .protocol import (
     DEFAULT_CONFIG,
     PROTOCOL_VERSION,
     ControllerState,
+    default_racing_layout,
     is_newer_seq,
     sanitize_config_patch,
+    sanitize_layout,
     unpack_state,
 )
 from .qr import generate_qr_svg
 
 HELLO_TIMEOUT_SECONDS = 5.0
+FAILSAFE_TIMEOUT_SECONDS = 0.300
+WATCHDOG_INTERVAL_SECONDS = 0.050
+DEFAULT_LAYOUT_PATH = Path(__file__).resolve().parent.parent / ".apexa" / "layout.json"
 
 
 @dataclass(slots=True)
@@ -40,6 +46,7 @@ class ControllerSession:
     last_seq: int | None = None
     rtt_ms: float | None = None
     state: ControllerState = field(default_factory=ControllerState)
+    failsafe_triggered: bool = False
     close_signal: asyncio.Event = field(default_factory=asyncio.Event)
     close_info: tuple[int, bytes] | None = None
 
@@ -59,6 +66,7 @@ class SessionManager:
         lan_port: int = 8443,
         max_controllers: int = 1,
         gamepad: VirtualGamepad | None = None,
+        layout_path: Path | None = None,
     ) -> None:
         self.interfaces: list[NetworkInterface] = (
             interfaces if interfaces is not None else detect_lan_interfaces()
@@ -69,13 +77,34 @@ class SessionManager:
         self.gamepad: VirtualGamepad = (
             gamepad if gamepad is not None else VirtualGamepad()
         )
+        self.layout_path: Path = layout_path or DEFAULT_LAYOUT_PATH
         self.token: str = self._new_token()
         self.config: dict[str, Any] = dict(DEFAULT_CONFIG)
+        self.layout: dict[str, Any] = self._load_layout()
         self.active_sessions: dict[int, ControllerSession] = {}
         self.dashboards: set[web.WebSocketResponse] = set()
         self._allowed_hosts: set[str] = self._compute_allowed_hosts()
         self._last_input_broadcast: float = 0.0
         self._last_broadcast_buttons: int = 0
+
+    def _load_layout(self) -> dict[str, Any]:
+        if self.layout_path.is_file():
+            try:
+                raw = json.loads(self.layout_path.read_text(encoding="utf-8"))
+                if isinstance(raw, dict):
+                    return sanitize_layout(raw)
+            except Exception:
+                pass
+        return default_racing_layout()
+
+    def _save_layout(self) -> None:
+        try:
+            self.layout_path.parent.mkdir(parents=True, exist_ok=True)
+            self.layout_path.write_text(
+                json.dumps(self.layout, indent=2), encoding="utf-8"
+            )
+        except OSError:
+            pass
 
     @staticmethod
     def _new_token() -> str:
@@ -157,6 +186,7 @@ class SessionManager:
             "vigem": self.gamepad.to_status_dict(),
             "inputPreview": input_preview,
             "config": dict(self.config),
+            "layout": self.layout,
         }
 
     async def _maybe_broadcast_input(self, state: ControllerState) -> None:
@@ -223,6 +253,48 @@ class SessionManager:
                         pass
             await self.broadcast_dashboard()
         return dict(self.config)
+
+    async def update_layout(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Validate, persist, and push controller layout updates to phone and dashboards."""
+        self.layout = sanitize_layout(payload)
+        self._save_layout()
+        msg = json.dumps({"type": "layout", "layout": self.layout})
+        for session in list(self.active_sessions.values()):
+            if not session.ws.closed:
+                try:
+                    await session.ws.send_str(msg)
+                except Exception:
+                    pass
+        await self.broadcast_dashboard()
+        return self.layout
+
+    async def check_failsafe_once(self, now: float | None = None) -> bool:
+        """Reset virtual gamepad to neutral if active session timed out (>= 300ms)."""
+        ts = time.monotonic() if now is None else now
+        triggered = False
+        for session in list(self.active_sessions.values()):
+            elapsed = ts - session.last_packet_at
+            is_non_neutral = (
+                session.state.steer != 0
+                or session.state.throttle != 0
+                or session.state.brake != 0
+                or session.state.buttons != 0
+            )
+            if elapsed >= FAILSAFE_TIMEOUT_SECONDS and not session.failsafe_triggered:
+                if is_non_neutral:
+                    session.state = ControllerState(seq=session.state.seq)
+                    self.gamepad.reset_neutral()
+                    triggered = True
+                session.failsafe_triggered = True
+        if triggered:
+            await self.broadcast_dashboard()
+        return triggered
+
+    async def run_failsafe_watchdog(self) -> None:
+        """Periodic 50 ms watchdog loop enforcing the 300 ms fail-safe."""
+        while True:
+            await asyncio.sleep(WATCHDOG_INTERVAL_SECONDS)
+            await self.check_failsafe_once()
 
     async def close_all(self) -> None:
         """Close all controller and dashboard WebSockets cleanly."""
@@ -344,6 +416,7 @@ class SessionManager:
                         "controllerId": controller_id,
                         "serverTime": int(time.time() * 1000),
                         "config": dict(self.config),
+                        "layout": self.layout,
                     }
                 )
             )
@@ -380,6 +453,7 @@ class SessionManager:
                             continue
                         session.last_seq = state.seq
                         session.last_packet_at = time.monotonic()
+                        session.failsafe_triggered = False
                         session.state = state
                         self.gamepad.apply_state(state)
                         await self._maybe_broadcast_input(state)
