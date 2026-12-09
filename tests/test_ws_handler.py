@@ -298,3 +298,62 @@ async def test_binary_input_updates_gamepad_and_resets_on_disconnect(
             assert backend.pressed == set()
     finally:
         await server.stop()
+
+
+@pytest.mark.asyncio
+async def test_bidirectional_config_sync(tmp_path: Path) -> None:
+    backend = MockBackend()
+    server = ApexaServer(
+        lan_port=0,
+        dashboard_port=0,
+        cert_dir=tmp_path / "certs",
+        gamepad=VirtualGamepad(backend_factory=lambda: backend),
+    )
+    await server.start()
+    try:
+        lan_base = f"https://127.0.0.1:{server.lan_port}"
+        ws_ctrl_url = f"wss://127.0.0.1:{server.lan_port}/ws/controller"
+        dash_base = f"http://127.0.0.1:{server.dashboard_port}"
+
+        async with ClientSession() as client:
+            async with client.ws_connect(
+                ws_ctrl_url,
+                ssl=_insecure_client_ssl(),
+                headers={"Origin": lan_base},
+            ) as ctrl_ws:
+                await ctrl_ws.send_str(
+                    json.dumps(
+                        {
+                            "type": "hello",
+                            "token": server.session_manager.token,
+                            "deviceName": "ConfigPhone",
+                            "protocol": PROTOCOL_VERSION,
+                        }
+                    )
+                )
+                welcome = json.loads((await ctrl_ws.receive()).data)
+                assert welcome["config"]["invert"] is False
+
+                # Controller toggles invert -> server config updates
+                await ctrl_ws.send_str(json.dumps({"type": "config", "invert": True}))
+                await ctrl_ws.send_str(json.dumps({"type": "ping", "t": 1.0}))
+                pong = json.loads((await ctrl_ws.receive()).data)
+                assert pong["type"] == "pong"
+                assert server.session_manager.config["invert"] is True
+
+                # Dashboard updates tuning -> controller receives pushed config
+                async with client.post(
+                    f"{dash_base}/api/config",
+                    json={"rangeDeg": 90, "deadzoneDeg": 3.5},
+                ) as resp:
+                    assert resp.status == 200
+                    snap = await resp.json()
+                    assert snap["config"]["rangeDeg"] == 90
+                    assert snap["config"]["deadzoneDeg"] == 3.5
+
+                pushed = json.loads((await ctrl_ws.receive()).data)
+                assert pushed["type"] == "config"
+                assert pushed["rangeDeg"] == 90
+                assert pushed["deadzoneDeg"] == 3.5
+    finally:
+        await server.stop()
