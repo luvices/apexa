@@ -357,3 +357,82 @@ async def test_bidirectional_config_sync(tmp_path: Path) -> None:
                 assert pushed["deadzoneDeg"] == 3.5
     finally:
         await server.stop()
+
+
+@pytest.mark.asyncio
+async def test_failsafe_300ms_and_layout_sync(tmp_path: Path) -> None:
+    backend = MockBackend()
+    layout_file = tmp_path / "layout.json"
+    server = ApexaServer(
+        lan_port=0,
+        dashboard_port=0,
+        cert_dir=tmp_path / "certs",
+        gamepad=VirtualGamepad(backend_factory=lambda: backend),
+        layout_path=layout_file,
+    )
+    await server.start()
+    try:
+        lan_base = f"https://127.0.0.1:{server.lan_port}"
+        ws_ctrl_url = f"wss://127.0.0.1:{server.lan_port}/ws/controller"
+        dash_base = f"http://127.0.0.1:{server.dashboard_port}"
+
+        async with ClientSession() as client:
+            async with client.ws_connect(
+                ws_ctrl_url,
+                ssl=_insecure_client_ssl(),
+                headers={"Origin": lan_base},
+            ) as ctrl_ws:
+                await ctrl_ws.send_str(
+                    json.dumps(
+                        {
+                            "type": "hello",
+                            "token": server.session_manager.token,
+                            "deviceName": "FailsafePhone",
+                            "protocol": PROTOCOL_VERSION,
+                        }
+                    )
+                )
+                welcome = json.loads((await ctrl_ws.receive()).data)
+                assert welcome["layout"]["pedalMode"] == "rocker"
+
+                # Send active throttle/steer/button packet, then go silent
+                await ctrl_ws.send_bytes(
+                    pack_state(
+                        ControllerState(
+                            seq=1,
+                            steer=15000,
+                            throttle=240,
+                            brake=0,
+                            buttons=int(ButtonMask.DRS),
+                        )
+                    )
+                )
+                await __import__("asyncio").sleep(0.05)
+                assert backend.left_x == 15000
+                assert backend.rt == 240
+                assert XUSB_BUTTON_CODES["XUSB_GAMEPAD_A"] in backend.pressed
+
+                # Watchdog must neutralize within ~350 ms without WS disconnect
+                await __import__("asyncio").sleep(0.35)
+                assert backend.left_x == 0
+                assert backend.rt == 0
+                assert backend.lt == 0
+                assert backend.pressed == set()
+
+                # Layout update from PC dashboard saves to disk and pushes to phone
+                async with client.post(
+                    f"{dash_base}/api/layout",
+                    json={"preset": "split", "pedalMode": "split"},
+                ) as resp:
+                    assert resp.status == 200
+                    snap = await resp.json()
+                    assert snap["layout"]["pedalMode"] == "split"
+                    assert snap["layout"]["items"]["gas_pedal"]["visible"] is True
+                    assert snap["layout"]["items"]["rocker_pedal"]["visible"] is False
+
+                assert layout_file.is_file()
+                pushed_layout = json.loads((await ctrl_ws.receive()).data)
+                assert pushed_layout["type"] == "layout"
+                assert pushed_layout["layout"]["pedalMode"] == "split"
+    finally:
+        await server.stop()

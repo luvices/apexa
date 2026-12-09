@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { mapSteeringToInt16, OneEuroFilter } from "../web/controller/filters.ts";
+import { computeRockerPedals, computeSplitPedalValue } from "../web/controller/inputs.ts";
 import {
   ComplementaryWheelEstimator,
   computeAccelAngleDeg,
@@ -104,4 +105,29 @@ test("encodeState and decodeState round-trip 10B binary packet", () => {
     brake: 88,
     buttons: ButtonMask.SHIFT_DOWN | ButtonMask.LOOK_BACK,
   });
+});
+
+test("computeRockerPedals maps up to Gas, down to Brake, and center deadband to 0", () => {
+  assert.deepEqual(computeRockerPedals(0), { throttle: 0, brake: 0, axisNorm: 0 });
+  assert.deepEqual(computeRockerPedals(0.05), { throttle: 0, brake: 0, axisNorm: 0 });
+  assert.deepEqual(computeRockerPedals(-0.05), { throttle: 0, brake: 0, axisNorm: 0 });
+
+  const fullGas = computeRockerPedals(1);
+  assert.equal(fullGas.throttle, 255);
+  assert.equal(fullGas.brake, 0);
+
+  const halfGas = computeRockerPedals(0.54);
+  assert.ok(halfGas.throttle > 100 && halfGas.throttle < 150);
+  assert.equal(halfGas.brake, 0);
+
+  const fullBrake = computeRockerPedals(-1);
+  assert.equal(fullBrake.throttle, 0);
+  assert.equal(fullBrake.brake, 255);
+});
+
+test("computeSplitPedalValue maps 0..1 cleanly with small bottom/top deadbands", () => {
+  assert.equal(computeSplitPedalValue(0.02), 0);
+  assert.equal(computeSplitPedalValue(0.98), 255);
+  const mid = computeSplitPedalValue(0.5);
+  assert.ok(mid >= 125 && mid <= 130);
 });
