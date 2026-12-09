@@ -52,6 +52,17 @@ export interface DashboardSnapshot {
     rttMs: number | null;
     lastSeq: number | null;
   };
+  vigem: {
+    available: boolean;
+    status: "ok" | "missing_driver" | "error";
+    error: string | null;
+  };
+  inputPreview: {
+    steer: number;
+    throttle: number;
+    brake: number;
+    buttons: number;
+  };
   config: ControllerConfig;
 }
 

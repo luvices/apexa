@@ -70,7 +70,7 @@
           </p>
         </section>
 
-        <section class="status-column" aria-label="Connection status">
+        <section class="status-column" aria-label="Connection status and telemetry">
           <div class="status-strip">
             <article class="card metric-card">
               <span class="metric-label">Server</span>
@@ -78,6 +78,16 @@
                 <span class="dot dot-ok" aria-hidden="true"></span>
                 <strong id="status-server" class="metric-value">Running</strong>
               </div>
+              <span class="metric-sub">Dual listener ready</span>
+            </article>
+
+            <article class="card metric-card">
+              <span class="metric-label">ViGEmBus</span>
+              <div class="metric-value-row">
+                <span id="vigem-dot" class="dot dot-wait" aria-hidden="true"></span>
+                <strong id="status-vigem" class="metric-value">Checking</strong>
+              </div>
+              <span id="status-vigem-sub" class="metric-sub">Xbox 360 driver</span>
             </article>
 
             <article class="card metric-card">
@@ -94,8 +104,13 @@
               <div class="metric-value-row">
                 <strong id="status-rtt" class="metric-value telemetry-num tabular">-- ms</strong>
               </div>
-              <span id="status-rtt-note" class="metric-sub">Measured via ping/pong</span>
+              <span class="metric-sub">Measured via ping/pong</span>
             </article>
+          </div>
+
+          <div id="vigem-alert" class="warning-banner" role="status" hidden>
+            <span id="vigem-alert-icon" class="banner-icon"></span>
+            <span id="vigem-alert-text">ViGEmBus driver not detected.</span>
           </div>
 
           <article id="empty-state-panel" class="card stage-card">
@@ -108,13 +123,53 @@
             </div>
           </article>
 
-          <article id="connected-panel" class="card stage-card is-connected" hidden>
-            <div class="stage-content">
-              <span class="connected-badge">LINK ESTABLISHED</span>
-              <h2 id="connected-device-title" class="stage-title">Phone connected</h2>
-              <p class="stage-desc">
-                WebSocket handshake verified and live RTT heartbeat active. Virtual Xbox 360 gamepad and telemetry gauges will appear in the next milestone.
-              </p>
+          <article id="connected-panel" class="card live-panel" hidden>
+            <div class="live-header">
+              <div>
+                <span class="connected-badge">LINK ESTABLISHED</span>
+                <h2 id="connected-device-title" class="stage-title">Phone connected</h2>
+              </div>
+              <span class="live-note">Open <code>joy.cpl</code> on Windows to verify Xbox 360 inputs</span>
+            </div>
+
+            <div class="preview-axes">
+              <div class="axis-row">
+                <div class="axis-meta">
+                  <span class="axis-label">Left Stick X (Steer)</span>
+                  <strong id="preview-steer-val" class="axis-value tabular">0%</strong>
+                </div>
+                <div class="steer-track">
+                  <div class="steer-center-mark" aria-hidden="true"></div>
+                  <div id="preview-steer-fill" class="steer-fill"></div>
+                </div>
+              </div>
+
+              <div class="pedal-preview-grid">
+                <div class="axis-row">
+                  <div class="axis-meta">
+                    <span class="axis-label">Left Trigger (Brake)</span>
+                    <strong id="preview-brake-val" class="axis-value tabular">0%</strong>
+                  </div>
+                  <div class="bar-track">
+                    <div id="preview-brake-fill" class="bar-fill is-brake"></div>
+                  </div>
+                </div>
+
+                <div class="axis-row">
+                  <div class="axis-meta">
+                    <span class="axis-label">Right Trigger (Gas)</span>
+                    <strong id="preview-throttle-val" class="axis-value tabular">0%</strong>
+                  </div>
+                  <div class="bar-track">
+                    <div id="preview-throttle-fill" class="bar-fill is-gas"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="preview-buttons-section">
+              <span class="axis-label">Mapped Xbox 360 Buttons</span>
+              <div id="preview-buttons-grid" class="preview-buttons-grid"></div>
             </div>
           </article>
         </section>

@@ -1,6 +1,6 @@
 import "./styles.css";
 import { APEXA_WORDMARK_SVG, ICONS } from "../shared/brand";
-import type { DashboardSnapshot } from "../shared/protocol";
+import { ButtonMask, type DashboardSnapshot } from "../shared/protocol";
 
 const brandLogoEl = document.getElementById("brand-logo")!;
 const errorBannerEl = document.getElementById("dashboard-error")!;
@@ -19,6 +19,13 @@ const regenTokenBtn = document.getElementById(
 const regenIconEl = document.getElementById("regen-icon")!;
 
 const statusServerEl = document.getElementById("status-server")!;
+const vigemDotEl = document.getElementById("vigem-dot")!;
+const statusVigemEl = document.getElementById("status-vigem")!;
+const statusVigemSubEl = document.getElementById("status-vigem-sub")!;
+const vigemAlertEl = document.getElementById("vigem-alert")!;
+const vigemAlertIconEl = document.getElementById("vigem-alert-icon")!;
+const vigemAlertTextEl = document.getElementById("vigem-alert-text")!;
+
 const controllerDotEl = document.getElementById("controller-dot")!;
 const statusControllerEl = document.getElementById("status-controller")!;
 const statusDeviceEl = document.getElementById("status-device")!;
@@ -28,8 +35,37 @@ const connectedPanelEl = document.getElementById("connected-panel")!;
 const connectedDeviceTitleEl = document.getElementById("connected-device-title")!;
 const wifiIconEl = document.getElementById("wifi-icon")!;
 
+const previewSteerValEl = document.getElementById("preview-steer-val")!;
+const previewSteerFillEl = document.getElementById("preview-steer-fill")!;
+const previewBrakeValEl = document.getElementById("preview-brake-val")!;
+const previewBrakeFillEl = document.getElementById("preview-brake-fill")!;
+const previewThrottleValEl = document.getElementById("preview-throttle-val")!;
+const previewThrottleFillEl = document.getElementById("preview-throttle-fill")!;
+const previewButtonsGridEl = document.getElementById("preview-buttons-grid")!;
+
+const PREVIEW_BUTTONS: Array<{ name: string; xusb: string; mask: number }> = [
+  { name: "Shift Up", xusb: "RB", mask: ButtonMask.SHIFT_UP },
+  { name: "Shift Down", xusb: "LB", mask: ButtonMask.SHIFT_DOWN },
+  { name: "DRS", xusb: "A", mask: ButtonMask.DRS },
+  { name: "Look Back", xusb: "R3", mask: ButtonMask.LOOK_BACK },
+  { name: "Pit / Pause", xusb: "START", mask: ButtonMask.PIT_PAUSE },
+  { name: "Menu", xusb: "BACK", mask: ButtonMask.MENU },
+  { name: "Button 1", xusb: "X", mask: ButtonMask.BTN_1 },
+  { name: "Button 2", xusb: "Y", mask: ButtonMask.BTN_2 },
+];
+
+const buttonChips = new Map<number, HTMLElement>();
+for (const btn of PREVIEW_BUTTONS) {
+  const chip = document.createElement("div");
+  chip.className = "btn-state-chip";
+  chip.innerHTML = `<span>${btn.name}</span><strong>${btn.xusb}</strong>`;
+  previewButtonsGridEl.appendChild(chip);
+  buttonChips.set(btn.mask, chip);
+}
+
 brandLogoEl.innerHTML = APEXA_WORDMARK_SVG;
 errorIconEl.innerHTML = ICONS.alert;
+vigemAlertIconEl.innerHTML = ICONS.alert;
 copyIconEl.innerHTML = ICONS.copy;
 regenIconEl.innerHTML = ICONS.refresh;
 wifiIconEl.innerHTML = ICONS.wifi;
@@ -39,9 +75,50 @@ let copyTimer: number | null = null;
 let ws: WebSocket | null = null;
 let reconnectTimer: number | null = null;
 
+function renderInputPreview(preview: DashboardSnapshot["inputPreview"]): void {
+  const steerPct = Math.round((preview.steer / 32767) * 100);
+  const clampedPct = Math.max(-100, Math.min(100, steerPct));
+  previewSteerValEl.textContent = `${clampedPct > 0 ? "+" : ""}${clampedPct}%`;
+  if (clampedPct >= 0) {
+    previewSteerFillEl.style.left = "50%";
+    previewSteerFillEl.style.width = `${clampedPct / 2}%`;
+  } else {
+    const absHalf = Math.abs(clampedPct) / 2;
+    previewSteerFillEl.style.left = `${50 - absHalf}%`;
+    previewSteerFillEl.style.width = `${absHalf}%`;
+  }
+
+  const brakePct = Math.round((preview.brake / 255) * 100);
+  previewBrakeValEl.textContent = `${brakePct}%`;
+  previewBrakeFillEl.style.width = `${brakePct}%`;
+
+  const gasPct = Math.round((preview.throttle / 255) * 100);
+  previewThrottleValEl.textContent = `${gasPct}%`;
+  previewThrottleFillEl.style.width = `${gasPct}%`;
+
+  for (const [mask, chip] of buttonChips) {
+    chip.classList.toggle("is-active", (preview.buttons & mask) !== 0);
+  }
+}
+
 function renderSnapshot(data: DashboardSnapshot): void {
   errorBannerEl.hidden = true;
   statusServerEl.textContent = data.serverStatus === "ok" ? "Running" : "Error";
+
+  if (data.vigem.available) {
+    vigemDotEl.className = "dot dot-ok";
+    statusVigemEl.textContent = "OK";
+    statusVigemSubEl.textContent = "Xbox 360 driver active";
+    vigemAlertEl.hidden = true;
+  } else {
+    vigemDotEl.className = "dot dot-error";
+    statusVigemEl.textContent = "Unavailable";
+    statusVigemSubEl.textContent =
+      data.vigem.status === "missing_driver" ? "Driver missing or disabled" : "Driver error";
+    vigemAlertTextEl.textContent =
+      data.vigem.error || "ViGEmBus driver not detected. Install ViGEmBus and restart Apexa.";
+    vigemAlertEl.hidden = false;
+  }
 
   if (data.connectUrl !== lastQrUrl) {
     lastQrUrl = data.connectUrl;
@@ -49,7 +126,6 @@ function renderSnapshot(data: DashboardSnapshot): void {
     qrFrameEl.innerHTML = data.qrSvg;
   }
 
-  // Update network dropdown options only when changed
   const existingOptions = Array.from(networkSelectEl.options).map((o) => o.value);
   const incomingIps = data.interfaces.map((i) => i.ip);
   const needsRebuild =
@@ -86,6 +162,7 @@ function renderSnapshot(data: DashboardSnapshot): void {
     connectedPanelEl.hidden = false;
     connectedDeviceTitleEl.textContent =
       data.controller.deviceName || "Phone connected";
+    renderInputPreview(data.inputPreview);
   } else {
     controllerDotEl.className = "dot dot-wait";
     statusControllerEl.textContent = "Waiting";
@@ -93,6 +170,7 @@ function renderSnapshot(data: DashboardSnapshot): void {
     statusRttEl.textContent = "-- ms";
     emptyStateEl.hidden = false;
     connectedPanelEl.hidden = true;
+    renderInputPreview({ steer: 0, throttle: 0, brake: 0, buttons: 0 });
   }
 }
 

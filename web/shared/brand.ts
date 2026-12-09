@@ -3,12 +3,12 @@
  */
 
 export const APEXA_WORDMARK_SVG = `
-<svg class="brand-wordmark" viewBox="0 0 132 32" width="116" height="28" role="img" aria-label="apexa">
+<svg class="brand-wordmark" viewBox="0 0 120 32" width="108" height="28" role="img" aria-label="apexa">
   <!-- Chevron 'a' mark -->
-  <path d="M3 25L12.5 7H17.5L23.5 25H18.4L17 20.6H10.2L8.4 25H3ZM11.7 16.6H15.8L14 11.1L11.7 16.6Z" fill="#FF5A1F"/>
-  <path d="M1 25L8 12.5H10.6L4.6 25H1Z" fill="#FF5A1F" opacity="0.55"/>
+  <path d="M3 25L12 7H17L22.5 25H17.6L16.3 20.6H9.9L8.2 25H3ZM11.3 16.6H15.2L13.5 11.1L11.3 16.6Z" fill="#FF5A1F"/>
+  <path d="M1 25L7.6 12.5H10.1L4.4 25H1Z" fill="#FF5A1F" opacity="0.55"/>
   <!-- 'pexa' geometric wordmark -->
-  <text x="28" y="24" fill="#F2F4F7" font-family="Rajdhani, sans-serif" font-weight="700" font-size="25" letter-spacing="0.04em">pexa</text>
+  <text x="24" y="25" fill="#F2F4F7" font-family="Rajdhani, sans-serif" font-weight="700" font-size="25" letter-spacing="0.03em">pexa</text>
 </svg>
 `.trim();
 

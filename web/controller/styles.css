@@ -4,6 +4,9 @@ html,
 body {
   height: 100%;
   overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .controller-shell {
@@ -14,9 +17,8 @@ body {
     max(var(--space-4), env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: var(--space-4);
-  max-width: 540px;
+  max-width: 680px;
   margin: 0 auto;
 }
 
@@ -30,6 +32,22 @@ body {
 .ctrl-brand {
   display: inline-flex;
   align-items: center;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rtt-pill {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--telemetry);
 }
 
 .ctrl-status-badge {
@@ -63,7 +81,10 @@ body {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  padding: var(--space-6);
+  padding: var(--space-5);
+}
+
+.status-card {
   margin: auto 0;
   display: flex;
   flex-direction: column;
@@ -123,4 +144,168 @@ body {
 
 .btn-retry:hover:not(:disabled) {
   background: var(--accent-hover);
+}
+
+.dummy-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.control-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.pedal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.control-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.control-head-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.control-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.control-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--telemetry);
+}
+
+.control-value.is-gas {
+  color: var(--success);
+}
+
+.control-value.is-brake {
+  color: var(--error);
+}
+
+.btn-mini {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.btn-mini:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+/* Custom motorsport slider */
+.range-control {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 48px;
+  background: transparent;
+  touch-action: none;
+}
+
+.range-control::-webkit-slider-runnable-track {
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+}
+
+.range-control::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: var(--telemetry);
+  border: 3px solid #0a0b0d;
+}
+
+.range-control.is-gas::-webkit-slider-thumb {
+  background: var(--success);
+}
+
+.range-control.is-brake::-webkit-slider-thumb {
+  background: var(--error);
+}
+
+.range-control::-moz-range-track {
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+}
+
+.range-control::-moz-range-thumb {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--telemetry);
+  border: 3px solid #0a0b0d;
+}
+
+.dummy-buttons-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.pad-btn {
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 14px;
+  font-weight: 600;
+  touch-action: none;
+  transition: background-color 120ms var(--ease-out),
+    border-color 120ms var(--ease-out);
+}
+
+.pad-btn small {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.pad-btn.is-pressed {
+  background: var(--accent);
+  border-color: var(--accent-hover);
+  color: #0a0b0d;
+}
+
+.pad-btn.is-pressed small {
+  color: #0a0b0d;
+}
+
+@media (max-width: 520px) {
+  .pedal-grid {
+    grid-template-columns: 1fr;
+  }
 }

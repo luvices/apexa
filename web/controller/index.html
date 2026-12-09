@@ -12,13 +12,16 @@
     <main class="controller-shell">
       <header class="ctrl-header">
         <div id="ctrl-brand" class="ctrl-brand"></div>
-        <div class="ctrl-status-badge" id="conn-badge">
-          <span class="dot" id="conn-dot" aria-hidden="true"></span>
-          <span id="conn-text">Connecting</span>
+        <div class="header-right">
+          <span id="rtt-pill" class="rtt-pill tabular">-- ms</span>
+          <div class="ctrl-status-badge" id="conn-badge">
+            <span class="dot" id="conn-dot" aria-hidden="true"></span>
+            <span id="conn-text">Connecting</span>
+          </div>
         </div>
       </header>
 
-      <section class="card status-card" aria-live="polite">
+      <section id="status-card" class="card status-card" aria-live="polite">
         <h1 id="stage-heading" class="stage-heading">Establishing link</h1>
         <p id="stage-message" class="stage-message">
           Authenticating pairing token with your PC.
@@ -38,6 +41,69 @@
         <button id="retry-btn" class="btn-retry" type="button" hidden>
           Reconnect
         </button>
+      </section>
+
+      <section id="dummy-panel" class="dummy-panel" hidden>
+        <div class="card control-card">
+          <div class="control-head">
+            <label for="steer-slider" class="control-label">Steering (Left Stick X)</label>
+            <div class="control-head-right">
+              <strong id="steer-readout" class="control-value tabular">0%</strong>
+              <button id="center-steer-btn" class="btn-mini" type="button">Center</button>
+            </div>
+          </div>
+          <input
+            id="steer-slider"
+            class="range-control is-steer"
+            type="range"
+            min="-32768"
+            max="32767"
+            step="128"
+            value="0"
+          />
+        </div>
+
+        <div class="pedal-grid">
+          <div class="card control-card">
+            <div class="control-head">
+              <label for="brake-slider" class="control-label">Brake (LT)</label>
+              <strong id="brake-readout" class="control-value is-brake tabular">0%</strong>
+            </div>
+            <input
+              id="brake-slider"
+              class="range-control is-brake"
+              type="range"
+              min="0"
+              max="255"
+              step="1"
+              value="0"
+            />
+          </div>
+
+          <div class="card control-card">
+            <div class="control-head">
+              <label for="gas-slider" class="control-label">Gas (RT)</label>
+              <strong id="gas-readout" class="control-value is-gas tabular">0%</strong>
+            </div>
+            <input
+              id="gas-slider"
+              class="range-control is-gas"
+              type="range"
+              min="0"
+              max="255"
+              step="1"
+              value="0"
+            />
+          </div>
+        </div>
+
+        <div class="card control-card">
+          <div class="control-head">
+            <span class="control-label">Xbox 360 Buttons (Hold to press)</span>
+            <button id="reset-all-btn" class="btn-mini" type="button">Zero All</button>
+          </div>
+          <div id="dummy-buttons-grid" class="dummy-buttons-grid"></div>
+        </div>
       </section>
     </main>
 
