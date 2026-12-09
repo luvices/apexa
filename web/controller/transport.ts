@@ -37,6 +37,7 @@ export interface TransportCallbacks {
 export class ControllerTransport {
   private readonly token: string;
   private readonly deviceName: string;
+  private readonly targetHost: string;
   private readonly callbacks: TransportCallbacks;
 
   private ws: WebSocket | null = null;
@@ -62,10 +63,12 @@ export class ControllerTransport {
   constructor(
     token: string,
     deviceName: string,
-    callbacks: TransportCallbacks
+    callbacks: TransportCallbacks,
+    targetHost?: string
   ) {
     this.token = token;
     this.deviceName = deviceName;
+    this.targetHost = targetHost || location.host;
     this.callbacks = callbacks;
   }
 
@@ -83,7 +86,7 @@ export class ControllerTransport {
 
     this.callbacks.onPhaseChange("connecting", "Authenticating pairing token with your PC.");
 
-    const wsUrl = `wss://${location.host}/ws/controller`;
+    const wsUrl = `wss://${this.targetHost}/ws/controller`;
     const ws = new WebSocket(wsUrl);
     ws.binaryType = "arraybuffer";
     this.ws = ws;

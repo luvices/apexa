@@ -48,8 +48,11 @@ export interface CockpitInputSnapshot {
   buttons: number;
 }
 
+export type VirtualRotationDeg = 0 | 90 | -90;
+
 export class CockpitInputController {
   private readonly onChange: (snapshot: CockpitInputSnapshot) => void;
+  private readonly getRotation: () => VirtualRotationDeg;
   private readonly buttonPointers = new Map<
     number,
     { mask: number; el: HTMLElement }
@@ -67,8 +70,12 @@ export class CockpitInputController {
   private onGasVisual: ((val: number) => void) | null = null;
   private onBrakeVisual: ((val: number) => void) | null = null;
 
-  constructor(onChange: (snapshot: CockpitInputSnapshot) => void) {
+  constructor(
+    onChange: (snapshot: CockpitInputSnapshot) => void,
+    getRotation: () => VirtualRotationDeg = () => 0
+  ) {
     this.onChange = onChange;
+    this.getRotation = getRotation;
   }
 
   private emit(): void {
@@ -126,12 +133,24 @@ export class CockpitInputController {
   ): void {
     this.onRockerVisual = onVisual;
 
-    const updateFromPointer = (clientY: number) => {
+    const updateFromPointer = (clientX: number, clientY: number) => {
       const rect = el.getBoundingClientRect();
-      if (rect.height <= 0) return;
-      const centerY = rect.top + rect.height / 2;
-      const halfHeight = rect.height * 0.44;
-      const offsetUp = (centerY - clientY) / Math.max(1, halfHeight);
+      if (rect.height <= 0 || rect.width <= 0) return;
+      const rot = this.getRotation();
+      let offsetUp: number;
+      if (rot === 90) {
+        const centerX = rect.left + rect.width / 2;
+        const halfSpan = rect.width * 0.44;
+        offsetUp = (clientX - centerX) / Math.max(1, halfSpan);
+      } else if (rot === -90) {
+        const centerX = rect.left + rect.width / 2;
+        const halfSpan = rect.width * 0.44;
+        offsetUp = (centerX - clientX) / Math.max(1, halfSpan);
+      } else {
+        const centerY = rect.top + rect.height / 2;
+        const halfHeight = rect.height * 0.44;
+        offsetUp = (centerY - clientY) / Math.max(1, halfHeight);
+      }
       const out = computeRockerPedals(offsetUp);
       this.throttle = out.throttle;
       this.brake = out.brake;
@@ -149,13 +168,13 @@ export class CockpitInputController {
         // Ignore if unsupported
       }
       el.classList.add("is-engaging");
-      updateFromPointer(ev.clientY);
+      updateFromPointer(ev.clientX, ev.clientY);
     });
 
     el.addEventListener("pointermove", (ev) => {
       if (ev.pointerId !== this.rockerPointerId) return;
       ev.preventDefault();
-      updateFromPointer(ev.clientY);
+      updateFromPointer(ev.clientX, ev.clientY);
     });
 
     const release = (ev: PointerEvent) => {
@@ -189,10 +208,18 @@ export class CockpitInputController {
       else this.brakePointerId = id;
     };
 
-    const updateFromPointer = (clientY: number) => {
+    const updateFromPointer = (clientX: number, clientY: number) => {
       const rect = el.getBoundingClientRect();
-      if (rect.height <= 0) return;
-      const norm = (rect.bottom - clientY) / rect.height;
+      if (rect.height <= 0 || rect.width <= 0) return;
+      const rot = this.getRotation();
+      let norm: number;
+      if (rot === 90) {
+        norm = (clientX - rect.left) / rect.width;
+      } else if (rot === -90) {
+        norm = (rect.right - clientX) / rect.width;
+      } else {
+        norm = (rect.bottom - clientY) / rect.height;
+      }
       const val = computeSplitPedalValue(norm);
       if (kind === "gas") this.throttle = val;
       else this.brake = val;
@@ -210,13 +237,13 @@ export class CockpitInputController {
         // Ignore
       }
       el.classList.add("is-engaging");
-      updateFromPointer(ev.clientY);
+      updateFromPointer(ev.clientX, ev.clientY);
     });
 
     el.addEventListener("pointermove", (ev) => {
       if (ev.pointerId !== getPointerId()) return;
       ev.preventDefault();
-      updateFromPointer(ev.clientY);
+      updateFromPointer(ev.clientX, ev.clientY);
     });
 
     const release = (ev: PointerEvent) => {

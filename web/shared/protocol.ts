@@ -93,6 +93,13 @@ export interface DashboardSnapshot {
     brake: number;
     buttons: number;
   };
+  telemetry: {
+    rttSamples: Array<{ t: number; ms: number }>;
+    p50Ms: number | null;
+    p95Ms: number | null;
+    jitterMs: number | null;
+    packetRateHz: number;
+  };
   config: ControllerConfig;
   layout: ControllerLayout;
 }

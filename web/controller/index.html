@@ -6,10 +6,12 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Apexa Controller</title>
   </head>
   <body>
-    <main class="controller-shell">
+    <main id="controller-shell" class="controller-shell">
       <header id="pre-drive-header" class="ctrl-header">
         <div id="ctrl-brand" class="ctrl-brand"></div>
         <div class="header-right">
@@ -49,7 +51,7 @@
         <span class="step-kicker">READY TO RACE</span>
         <h1 class="stage-heading">Aktifkan Setir & Layar Penuh</h1>
         <p class="stage-message">
-          Putar HP ke landscape, lalu tap Mulai untuk izin sensor gyro, fullscreen, dan screen wake lock.
+          Tampilan otomatis horizontal walau rotation lock HP aktif. Tap Mulai untuk izin sensor dan wake lock.
         </p>
         <div id="sensor-error-box" class="inline-alert" role="alert" hidden>
           <span id="sensor-error-text"></span>
@@ -72,7 +74,7 @@
         <div id="calib-step-1" class="calib-body">
           <h1 class="stage-heading">Pegang HP Lurus</h1>
           <p class="stage-message">
-            Posisikan HP landscape lurus menghadap depan, lalu tap Center.
+            Pegang HP horizontal lurus menghadap depan, lalu tap Center.
           </p>
           <button id="calib-center-btn" class="btn-primary" type="button">
             Center
@@ -100,7 +102,7 @@
         </button>
       </section>
 
-      <!-- Step 3: Horizontal Landscape Cockpit -->
+      <!-- Step 3: Horizontal Cockpit -->
       <section id="drive-panel" class="drive-cockpit" hidden>
         <div class="cockpit-topbar">
           <div class="hud-chip">
@@ -115,7 +117,11 @@
               <span id="center-icon" class="btn-icon"></span>
               <span>Center</span>
             </button>
-            <button id="open-settings-btn" class="hud-btn" type="button" aria-label="Open steering settings">
+            <button id="hud-fullscreen-btn" class="hud-btn" type="button" aria-label="Fullscreen mode">
+              <span id="hud-fs-icon" class="btn-icon"></span>
+              <span>Full</span>
+            </button>
+            <button id="open-settings-btn" class="hud-btn" type="button" aria-label="Open drive menu">
               <span id="settings-icon" class="btn-icon"></span>
             </button>
           </div>
@@ -177,7 +183,7 @@
             </div>
           </div>
 
-          <!-- Split Pedals (for Split Preset) -->
+          <!-- Split Pedals -->
           <div id="item-brake_pedal" class="cockpit-item split-pedal is-brake" role="slider" aria-label="Brake pedal" hidden>
             <div id="split-brake-fill" class="split-fill is-brake"></div>
             <span class="split-label">BRAKE</span>
@@ -218,16 +224,7 @@
         </div>
       </section>
 
-      <!-- Portrait Orientation Blocker -->
-      <div id="portrait-overlay" class="portrait-overlay" hidden>
-        <div id="rotate-icon" class="rotate-icon"></div>
-        <h2 class="stage-heading">Putar HP ke landscape</h2>
-        <p class="stage-message">
-          Apexa Drive dirancang untuk posisi horizontal agar setir dan pedal nyaman dipakai.
-        </p>
-      </div>
-
-      <!-- Minimal Settings Slide-in Drawer (layout editing lives on PC dashboard) -->
+      <!-- Minimal Settings Slide-in Drawer -->
       <div id="settings-backdrop" class="drawer-backdrop" hidden></div>
       <aside
         id="settings-drawer"
@@ -253,6 +250,10 @@
             <input id="invert-toggle" class="switch-input" type="checkbox" />
           </label>
 
+          <button id="drawer-flip-btn" class="btn-secondary" type="button">
+            <span>Putar Orientasi 180°</span>
+          </button>
+
           <button id="drawer-fullscreen-btn" class="btn-secondary" type="button">
             <span id="fullscreen-icon" class="btn-icon"></span>
             <span>Toggle Fullscreen</span>
@@ -262,8 +263,13 @@
             Kalibrasi Ulang Setir
           </button>
 
+          <div id="ios-fs-guide" class="ios-fs-guide" hidden>
+            <strong>Layar penuh di iPhone Safari:</strong>
+            <span>Tap ikon Share di Safari lalu pilih Add to Home Screen, atau aktifkan Hide Toolbar di menu Aa.</span>
+          </div>
+
           <p class="drawer-note">
-            Ubah posisi tombol dan mode pedal dari Dashboard PC di laptop. Perubahan langsung tampil di layar HP ini.
+            Posisi tombol dan mode pedal diatur dari Dashboard PC di laptop. Perubahan langsung tampil di layar HP ini.
           </p>
         </div>
       </aside>

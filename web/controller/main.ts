@@ -7,7 +7,11 @@ import {
   type LayoutItemId,
 } from "../shared/protocol";
 import { mapSteeringToInt16, OneEuroFilter } from "./filters";
-import { CockpitInputController, type RockerOutput } from "./inputs";
+import {
+  CockpitInputController,
+  type RockerOutput,
+  type VirtualRotationDeg,
+} from "./inputs";
 import {
   ComplementaryWheelEstimator,
   getScreenOrientationAngle,
@@ -17,6 +21,7 @@ import { type ConnectionPhase, ControllerTransport } from "./transport";
 
 type UiStage = "status" | "start" | "calibrate" | "drive";
 
+const shellEl = document.getElementById("controller-shell")!;
 const preDriveHeaderEl = document.getElementById("pre-drive-header")!;
 const brandEl = document.getElementById("ctrl-brand")!;
 const rttPillEl = document.getElementById("rtt-pill")!;
@@ -58,6 +63,8 @@ const wheelSvgEl = document.getElementById("wheel-svg") as unknown as SVGSVGElem
 const wheelDegReadoutEl = document.getElementById("wheel-deg-readout")!;
 const wheelPctReadoutEl = document.getElementById("wheel-pct-readout")!;
 const quickCenterBtn = document.getElementById("quick-center-btn") as HTMLButtonElement;
+const hudFullscreenBtn = document.getElementById("hud-fullscreen-btn") as HTMLButtonElement;
+const hudFsIconEl = document.getElementById("hud-fs-icon")!;
 const openSettingsBtn = document.getElementById("open-settings-btn") as HTMLButtonElement;
 const centerIconEl = document.getElementById("center-icon")!;
 const settingsIconEl = document.getElementById("settings-icon")!;
@@ -79,27 +86,27 @@ const gasPedalEl = document.getElementById("item-gas_pedal")!;
 const splitGasFillEl = document.getElementById("split-gas-fill")!;
 const splitGasValEl = document.getElementById("split-gas-val")!;
 
-const portraitOverlayEl = document.getElementById("portrait-overlay")!;
-const rotateIconEl = document.getElementById("rotate-icon")!;
-
 const settingsBackdropEl = document.getElementById("settings-backdrop")!;
 const settingsDrawerEl = document.getElementById("settings-drawer")!;
 const closeSettingsBtn = document.getElementById("close-settings-btn") as HTMLButtonElement;
 const closeSettingsIconEl = document.getElementById("close-settings-icon")!;
 const fullscreenIconEl = document.getElementById("fullscreen-icon")!;
 const invertToggleEl = document.getElementById("invert-toggle") as HTMLInputElement;
+const drawerFlipBtn = document.getElementById("drawer-flip-btn") as HTMLButtonElement;
 const drawerFullscreenBtn = document.getElementById("drawer-fullscreen-btn") as HTMLButtonElement;
 const drawerRecalibBtn = document.getElementById("drawer-recalib-btn") as HTMLButtonElement;
+const iosFsGuideEl = document.getElementById("ios-fs-guide")!;
 
 brandEl.innerHTML = APEXA_WORDMARK_SVG;
 centerIconEl.innerHTML = ICONS.crosshair;
+hudFsIconEl.innerHTML = ICONS.fullscreen;
 settingsIconEl.innerHTML = ICONS.sliders;
 closeSettingsIconEl.innerHTML = ICONS.close;
-rotateIconEl.innerHTML = ICONS.rotatePhone;
 fullscreenIconEl.innerHTML = ICONS.fullscreen;
 
 const params = new URLSearchParams(location.search);
 const token = params.get("t") || "";
+const targetHost = params.get("host") || undefined;
 
 let currentStage: UiStage = "status";
 let motionActive = false;
@@ -107,6 +114,8 @@ let manualSteerMode = false;
 let lastFilterTimeMs = 0;
 let wakeLockSentinel: WakeLockSentinel | null = null;
 let toastHideTimer: number | null = null;
+let virtualRotation: VirtualRotationDeg = 0;
+let virtualFlipped = false;
 
 let config: ControllerConfig = {
   rangeDeg: 60,
@@ -164,39 +173,82 @@ function showDriveToast(text: string, isOk = false, autoHideMs = 0): void {
   }
 }
 
-function updateOrientationOverlay(): void {
+/**
+ * Automatically rotate UI into horizontal cockpit when the device is held in
+ * portrait (e.g. portrait orientation lock enabled on iOS/Android).
+ */
+function updateVirtualLandscape(): void {
   const isPortrait = window.innerHeight > window.innerWidth;
-  const requiresLandscape = currentStage === "drive" || currentStage === "calibrate";
-  portraitOverlayEl.hidden = !(requiresLandscape && isPortrait);
+  if (isPortrait) {
+    virtualRotation = virtualFlipped ? -90 : 90;
+    shellEl.classList.add("is-virtual-landscape");
+    shellEl.classList.toggle("is-flipped", virtualFlipped);
+  } else {
+    virtualRotation = 0;
+    shellEl.classList.remove("is-virtual-landscape", "is-flipped");
+  }
 }
 
-window.addEventListener("resize", updateOrientationOverlay);
-window.addEventListener("orientationchange", updateOrientationOverlay);
+updateVirtualLandscape();
+window.addEventListener("resize", updateVirtualLandscape);
+window.addEventListener("orientationchange", updateVirtualLandscape);
 
-async function enterFullscreenAndLock(): Promise<void> {
+// Block iOS Safari pinch/double-tap zoom inside cockpit
+document.addEventListener(
+  "gesturestart",
+  (ev) => ev.preventDefault(),
+  { passive: false }
+);
+document.addEventListener(
+  "gesturechange",
+  (ev) => ev.preventDefault(),
+  { passive: false }
+);
+document.addEventListener("dblclick", (ev) => ev.preventDefault());
+
+async function toggleFullscreen(): Promise<boolean> {
   const docEl = document.documentElement as HTMLElement & {
     webkitRequestFullscreen?: () => Promise<void> | void;
   };
+  const doc = document as Document & {
+    webkitFullscreenElement?: Element | null;
+    webkitExitFullscreen?: () => Promise<void> | void;
+  };
+
   try {
-    if (!document.fullscreenElement) {
-      if (docEl.requestFullscreen) {
-        await docEl.requestFullscreen();
-      } else if (docEl.webkitRequestFullscreen) {
-        await docEl.webkitRequestFullscreen();
+    if (document.fullscreenElement || doc.webkitFullscreenElement) {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
+      return true;
+    }
+    if (docEl.requestFullscreen) {
+      await docEl.requestFullscreen();
+      try {
+        const orientation = screen.orientation as ScreenOrientation & {
+          lock?: (o: string) => Promise<void>;
+        };
+        if (orientation && typeof orientation.lock === "function") {
+          await orientation.lock("landscape");
+        }
+      } catch {
+        // Handled by virtual-landscape fallback
       }
+      return true;
+    }
+    if (docEl.webkitRequestFullscreen) {
+      await docEl.webkitRequestFullscreen();
+      return true;
     }
   } catch {
-    // Expected on iOS Safari where Fullscreen API is unavailable
+    // Fullscreen rejected or unsupported (e.g. iPhone Safari tab)
   }
-  try {
-    const orientation = screen.orientation as ScreenOrientation & {
-      lock?: (orientation: string) => Promise<void>;
-    };
-    if (orientation && typeof orientation.lock === "function") {
-      await orientation.lock("landscape");
-    }
-  } catch {
-    // Fallback is handled by #portrait-overlay
+  return false;
+}
+
+async function enterFullscreenOnStart(): Promise<void> {
+  const doc = document as Document & { webkitFullscreenElement?: Element | null };
+  if (!document.fullscreenElement && !doc.webkitFullscreenElement) {
+    await toggleFullscreen();
   }
 }
 
@@ -228,7 +280,7 @@ function setStage(stage: UiStage): void {
   calibrateCardEl.hidden = stage !== "calibrate";
   drivePanelEl.hidden = stage !== "drive";
   transport.setStreamingEnabled(stage === "drive");
-  updateOrientationOverlay();
+  updateVirtualLandscape();
 }
 
 function setBadge(state: "connecting" | "connected" | "error", label: string): void {
@@ -253,83 +305,91 @@ function updateWheelDisplay(effectiveDeg: number, steerInt16: number): void {
 
 let wasInterruptedInDrive = false;
 
-const transport = new ControllerTransport(token, getDeviceName(), {
-  onPhaseChange(phase: ConnectionPhase, detail?: string) {
-    retryBtn.hidden = true;
-    if (phase === "connected") {
-      setBadge("connected", "Connected");
-      hudDotEl.className = "dot is-ok";
-      if (wasInterruptedInDrive && currentStage === "drive") {
-        wasInterruptedInDrive = false;
-        showDriveToast("Tersambung kembali", true, 2200);
+const transport = new ControllerTransport(
+  token,
+  getDeviceName(),
+  {
+    onPhaseChange(phase: ConnectionPhase, detail?: string) {
+      retryBtn.hidden = true;
+      if (phase === "connected") {
+        setBadge("connected", "Connected");
+        hudDotEl.className = "dot is-ok";
+        if (wasInterruptedInDrive && currentStage === "drive") {
+          wasInterruptedInDrive = false;
+          showDriveToast("Tersambung kembali", true, 2200);
+          return;
+        }
+        if (motionActive || manualSteerMode) {
+          setStage("drive");
+        } else {
+          setStage("start");
+        }
         return;
       }
-      if (motionActive || manualSteerMode) {
-        setStage("drive");
-      } else {
-        setStage("start");
+
+      if (phase === "reconnecting" && currentStage === "drive") {
+        wasInterruptedInDrive = true;
+        hudDotEl.className = "dot is-err";
+        hudRttEl.textContent = "-- ms";
+        showDriveToast("Koneksi terputus, menyambung ulang...", false);
+        return;
       }
-      return;
-    }
 
-    if (phase === "reconnecting" && currentStage === "drive") {
-      wasInterruptedInDrive = true;
-      hudDotEl.className = "dot is-err";
+      setStage("status");
+      rttPillEl.textContent = "-- ms";
       hudRttEl.textContent = "-- ms";
-      showDriveToast("Koneksi terputus, menyambung ulang...", false);
-      return;
-    }
+      if (phase === "connecting" || phase === "reconnecting") {
+        setBadge("connecting", phase === "connecting" ? "Connecting" : "Reconnecting");
+        headingEl.textContent =
+          phase === "connecting" ? "Establishing link" : "Connection interrupted";
+        messageEl.textContent = detail || "Connecting...";
+      } else {
+        setBadge("error", "Disconnected");
+        headingEl.textContent =
+          phase === "token_rotated"
+            ? "Token rotated"
+            : phase === "replaced"
+              ? "Session replaced"
+              : phase === "missing_token"
+                ? "Invalid QR link"
+                : "Connection rejected";
+        messageEl.textContent = detail || "Disconnected.";
+        retryBtn.hidden = phase === "missing_token";
+      }
+    },
 
-    setStage("status");
-    rttPillEl.textContent = "-- ms";
-    hudRttEl.textContent = "-- ms";
-    if (phase === "connecting" || phase === "reconnecting") {
-      setBadge("connecting", phase === "connecting" ? "Connecting" : "Reconnecting");
-      headingEl.textContent =
-        phase === "connecting" ? "Establishing link" : "Connection interrupted";
-      messageEl.textContent = detail || "Connecting...";
-    } else {
-      setBadge("error", "Disconnected");
-      headingEl.textContent =
-        phase === "token_rotated"
-          ? "Token rotated"
-          : phase === "replaced"
-            ? "Session replaced"
-            : phase === "missing_token"
-              ? "Invalid QR link"
-              : "Connection rejected";
-      messageEl.textContent = detail || "Disconnected.";
-      retryBtn.hidden = phase === "missing_token";
-    }
+    onWelcome(controllerId, serverConfig, layout) {
+      slotValueEl.textContent = `#${controllerId}`;
+      config = { ...config, ...serverConfig };
+      applyConfigUI();
+      if (layout) applyLayout(layout);
+    },
+
+    onConfig(patch) {
+      config = { ...config, ...patch };
+      applyConfigUI();
+    },
+
+    onLayout(layout) {
+      applyLayout(layout);
+    },
+
+    onRtt(rttMs) {
+      const label = `${Math.round(rttMs)} ms`;
+      rttPillEl.textContent = label;
+      rttValueEl.textContent = label;
+      hudRttEl.textContent = label;
+    },
   },
+  targetHost
+);
 
-  onWelcome(controllerId, serverConfig, layout) {
-    slotValueEl.textContent = `#${controllerId}`;
-    config = { ...config, ...serverConfig };
-    applyConfigUI();
-    if (layout) applyLayout(layout);
+const cockpitInputs = new CockpitInputController(
+  (snap) => {
+    transport.setDiscreteInputs(snap.throttle, snap.brake, snap.buttons);
   },
-
-  onConfig(patch) {
-    config = { ...config, ...patch };
-    applyConfigUI();
-  },
-
-  onLayout(layout) {
-    applyLayout(layout);
-  },
-
-  onRtt(rttMs) {
-    const label = `${Math.round(rttMs)} ms`;
-    rttPillEl.textContent = label;
-    rttValueEl.textContent = label;
-    hudRttEl.textContent = label;
-  },
-});
-
-const cockpitInputs = new CockpitInputController((snap) => {
-  transport.setDiscreteInputs(snap.throttle, snap.brake, snap.buttons);
-});
+  () => virtualRotation
+);
 
 cockpitInputs.bindRockerPedal(rockerPedalEl, (out: RockerOutput) => {
   const gasPct = Math.round((out.throttle / 255) * 100);
@@ -381,12 +441,18 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
+function getEffectiveScreenAngle(): number {
+  if (virtualRotation === 90) return 90;
+  if (virtualRotation === -90) return 270;
+  return getScreenOrientationAngle();
+}
+
 function handleDeviceMotion(event: DeviceMotionEvent): void {
   const acc = event.accelerationIncludingGravity;
   if (!acc || acc.x === null || acc.y === null) return;
 
   const nowMs = performance.now();
-  const screenAngle = getScreenOrientationAngle();
+  const screenAngle = getEffectiveScreenAngle();
   const gyroAlpha = event.rotationRate?.alpha ?? null;
 
   const rawSteerDeg = estimator.processMotion(
@@ -446,7 +512,7 @@ startBtn.addEventListener("click", async () => {
   manualFallbackBtn.hidden = true;
 
   const perm = await requestMotionPermission();
-  await enterFullscreenAndLock();
+  await enterFullscreenOnStart();
   await acquireWakeLock();
 
   if (perm === "granted") {
@@ -469,7 +535,7 @@ startBtn.addEventListener("click", async () => {
 });
 
 manualFallbackBtn.addEventListener("click", async () => {
-  await enterFullscreenAndLock();
+  await enterFullscreenOnStart();
   await acquireWakeLock();
   manualSteerMode = true;
   manualSteerWrapEl.hidden = false;
@@ -511,6 +577,20 @@ quickCenterBtn.addEventListener("click", () => {
   updateWheelDisplay(0, 0);
 });
 
+async function handleFullscreenAction(): Promise<void> {
+  const ok = await toggleFullscreen();
+  if (!ok) {
+    openSettingsDrawer();
+    iosFsGuideEl.hidden = false;
+  } else {
+    iosFsGuideEl.hidden = true;
+  }
+}
+
+hudFullscreenBtn.addEventListener("click", () => {
+  void handleFullscreenAction();
+});
+
 function openSettingsDrawer(): void {
   settingsBackdropEl.hidden = false;
   settingsDrawerEl.hidden = false;
@@ -535,16 +615,15 @@ invertToggleEl.addEventListener("change", () => {
   transport.sendConfigPatch({ invert: config.invert });
 });
 
-drawerFullscreenBtn.addEventListener("click", async () => {
-  if (document.fullscreenElement) {
-    try {
-      await document.exitFullscreen();
-    } catch {
-      // Ignore
-    }
-  } else {
-    await enterFullscreenAndLock();
-  }
+drawerFlipBtn.addEventListener("click", () => {
+  virtualFlipped = !virtualFlipped;
+  updateVirtualLandscape();
+  estimator.recenter();
+  oneEuro.reset();
+});
+
+drawerFullscreenBtn.addEventListener("click", () => {
+  void handleFullscreenAction();
 });
 
 drawerRecalibBtn.addEventListener("click", () => {
