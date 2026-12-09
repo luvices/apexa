@@ -48,3 +48,9 @@ This document records design and implementation decisions made during the build 
 - **Rationale:** `vgamepad`'s `setup.py` runs a slow registry scan for an older ViGEmBus display string and can launch an interactive `msiexec` installer that blocks non-interactive setups even when ViGEmBus 1.22+ is already installed. Runtime detection in `server/gamepad.py` handles missing drivers cleanly and displays install instructions in the dashboard.
 - **Device Lifecycle:** Instantiate virtual Xbox 360 slot 1 when the server starts (if ViGEmBus is present) and reset inputs to neutral on disconnect, session replacement, or token rotation rather than unplugging and re-plugging the virtual USB device on every brief Wi-Fi reconnect.
 
+## 9. Horizontal Cockpit, Dual-Action Pedal Rocker & Laptop Layout Configurator
+- **Decision:** Default to a horizontal landscape cockpit where the right-thumb pedal is a dual-action vertical rocker (drag up for Gas, drag down for Brake, snap to 0 on release), while keeping Split Pedals available as a selectable preset.
+- **Layout Ownership:** Layout positioning, sizing, and visibility are configured on the PC dashboard (`127.0.0.1:8080`) and pushed live over WebSocket to the phone (`/c`), keeping the mobile screen uncluttered during driving. Custom layouts persist locally in `.apexa/layout.json` (gitignored) so the repository stays clean.
+- **Fail-Safe Watchdog:** A 50 ms server watchdog loop resets all virtual gamepad axes and buttons to neutral if no valid state packet arrives within 300 ms, even if the WebSocket TCP connection has not yet closed.
+
+
