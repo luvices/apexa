@@ -13,6 +13,9 @@
           <span class="tagline">Find your apex.</span>
         </div>
         <div class="topbar-meta">
+          <button id="test-ctrl-btn" class="pill-btn" type="button">
+            Test Controller (joy.cpl)
+          </button>
           <span id="server-pill" class="status-pill is-ok">
             <span class="dot" aria-hidden="true"></span>
             <span>Local server active</span>
@@ -29,7 +32,7 @@
         <section class="card connect-card" aria-labelledby="connect-heading">
           <div class="card-header">
             <h1 id="connect-heading" class="card-title">Connect your phone</h1>
-            <span class="port-tag tabular">WSS :8443</span>
+            <span id="port-tag" class="port-tag tabular">WSS :8443</span>
           </div>
 
           <div id="qr-frame" class="qr-frame" aria-live="polite">
@@ -70,7 +73,7 @@
           </p>
         </section>
 
-        <section class="status-column" aria-label="Connection status and telemetry">
+        <section class="status-column" aria-label="Status, telemetry, and tuning">
           <div class="status-strip">
             <article class="card metric-card">
               <span class="metric-label">Server</span>
@@ -78,11 +81,16 @@
                 <span class="dot dot-ok" aria-hidden="true"></span>
                 <strong id="status-server" class="metric-value">Running</strong>
               </div>
-              <span class="metric-sub">Dual listener ready</span>
+              <span class="metric-sub">127.0.0.1 dashboard</span>
             </article>
 
             <article class="card metric-card">
-              <span class="metric-label">ViGEmBus</span>
+              <div class="metric-head-inline">
+                <span class="metric-label">ViGEmBus</span>
+                <button id="vigem-guide-btn" class="link-btn" type="button" hidden>
+                  Cara install
+                </button>
+              </div>
               <div class="metric-value-row">
                 <span id="vigem-dot" class="dot dot-wait" aria-hidden="true"></span>
                 <strong id="status-vigem" class="metric-value">Checking</strong>
@@ -104,13 +112,21 @@
               <div class="metric-value-row">
                 <strong id="status-rtt" class="metric-value telemetry-num tabular">-- ms</strong>
               </div>
-              <span class="metric-sub">Measured via ping/pong</span>
+              <span id="status-rtt-sub" class="metric-sub tabular">0 Hz</span>
             </article>
           </div>
 
           <div id="vigem-alert" class="warning-banner" role="status" hidden>
             <span id="vigem-alert-icon" class="banner-icon"></span>
-            <span id="vigem-alert-text">ViGEmBus driver not detected.</span>
+            <span id="vigem-alert-text" class="banner-msg">ViGEmBus driver not detected.</span>
+            <button id="vigem-banner-btn" class="pill-btn" type="button">Cara install</button>
+          </div>
+
+          <div id="latency-alert" class="warning-banner" role="status" hidden>
+            <span id="latency-alert-icon" class="banner-icon"></span>
+            <span id="latency-alert-text" class="banner-msg">
+              RTT p95 exceeds 40 ms. Switch to 5 GHz Wi-Fi or use Windows Mobile Hotspot for lower lag.
+            </span>
           </div>
 
           <article id="empty-state-panel" class="card stage-card">
@@ -125,45 +141,57 @@
 
           <article id="connected-panel" class="card live-panel" hidden>
             <div class="live-header">
-              <div>
-                <span class="connected-badge">LINK ESTABLISHED</span>
+              <div class="live-title-group">
+                <span class="connected-badge">LIVE TELEMETRY</span>
                 <h2 id="connected-device-title" class="stage-title">Phone connected</h2>
               </div>
-              <span class="live-note">Open <code>joy.cpl</code> on Windows to verify Xbox 360 inputs</span>
+              <div class="telemetry-pills">
+                <span class="stat-chip">p50 <strong id="stat-p50" class="tabular">-- ms</strong></span>
+                <span class="stat-chip">p95 <strong id="stat-p95" class="tabular">-- ms</strong></span>
+                <span class="stat-chip">Jitter <strong id="stat-jitter" class="tabular">-- ms</strong></span>
+                <span class="stat-chip">Rate <strong id="stat-rate" class="tabular">0 Hz</strong></span>
+              </div>
             </div>
 
-            <div class="preview-axes">
-              <div class="axis-row">
-                <div class="axis-meta">
-                  <span class="axis-label">Left Stick X (Steer)</span>
-                  <strong id="preview-steer-val" class="axis-value tabular">0%</strong>
+            <div class="telemetry-split">
+              <div class="wheel-and-pedals">
+                <div class="wheel-preview-box">
+                  <div id="dash-wheel-wrap" class="dash-wheel-wrap"></div>
+                  <div class="wheel-preview-meta">
+                    <strong id="preview-steer-deg" class="wheel-deg-num tabular">0.0°</strong>
+                    <span id="preview-steer-val" class="axis-value tabular">0%</span>
+                  </div>
                 </div>
-                <div class="steer-track">
-                  <div class="steer-center-mark" aria-hidden="true"></div>
-                  <div id="preview-steer-fill" class="steer-fill"></div>
+
+                <div class="pedal-preview-stack">
+                  <div class="axis-row">
+                    <div class="axis-meta">
+                      <span class="axis-label">Brake (LT)</span>
+                      <strong id="preview-brake-val" class="axis-value is-brake tabular">0%</strong>
+                    </div>
+                    <div class="bar-track">
+                      <div id="preview-brake-fill" class="bar-fill is-brake"></div>
+                    </div>
+                  </div>
+
+                  <div class="axis-row">
+                    <div class="axis-meta">
+                      <span class="axis-label">Gas (RT)</span>
+                      <strong id="preview-throttle-val" class="axis-value is-gas tabular">0%</strong>
+                    </div>
+                    <div class="bar-track">
+                      <div id="preview-throttle-fill" class="bar-fill is-gas"></div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div class="pedal-preview-grid">
-                <div class="axis-row">
-                  <div class="axis-meta">
-                    <span class="axis-label">Left Trigger (Brake)</span>
-                    <strong id="preview-brake-val" class="axis-value tabular">0%</strong>
-                  </div>
-                  <div class="bar-track">
-                    <div id="preview-brake-fill" class="bar-fill is-brake"></div>
-                  </div>
+              <div class="chart-box">
+                <div class="chart-head">
+                  <span class="axis-label">RTT Latency (last 30s)</span>
+                  <span class="chart-threshold">40 ms target</span>
                 </div>
-
-                <div class="axis-row">
-                  <div class="axis-meta">
-                    <span class="axis-label">Right Trigger (Gas)</span>
-                    <strong id="preview-throttle-val" class="axis-value tabular">0%</strong>
-                  </div>
-                  <div class="bar-track">
-                    <div id="preview-throttle-fill" class="bar-fill is-gas"></div>
-                  </div>
-                </div>
+                <canvas id="telemetry-chart" class="telemetry-canvas"></canvas>
               </div>
             </div>
 
@@ -173,41 +201,164 @@
             </div>
           </article>
 
-          <article id="layout-editor-card" class="card layout-card" aria-labelledby="layout-heading">
-            <div class="layout-card-head">
-              <div>
-                <h2 id="layout-heading" class="card-title">Phone Cockpit Layout</h2>
-                <span class="metric-sub">Drag buttons or choose pedal mode here, updates phone live</span>
+          <div class="bottom-panels-grid">
+            <article class="card tuning-card" aria-labelledby="tuning-heading">
+              <div class="card-header">
+                <div>
+                  <h2 id="tuning-heading" class="card-title">Steering Tuning</h2>
+                  <span class="metric-sub">Changes apply immediately without restart</span>
+                </div>
+                <button id="tuning-reset-btn" class="pill-btn" type="button">Reset</button>
               </div>
-              <div class="preset-pills" role="group" aria-label="Pedal mode preset">
-                <button id="preset-rocker-btn" class="pill-btn is-active" type="button">
-                  Gas ↑ / Brake ↓
-                </button>
-                <button id="preset-split-btn" class="pill-btn" type="button">
-                  Split Pedals
-                </button>
-                <button id="layout-reset-btn" class="pill-btn" type="button">
-                  Reset
-                </button>
-              </div>
-            </div>
 
-            <div id="layout-canvas" class="layout-canvas" aria-label="Interactive phone cockpit layout preview"></div>
+              <div class="tuning-grid">
+                <div class="slider-field">
+                  <div class="slider-head">
+                    <label for="tune-range">Steering Range</label>
+                    <strong id="tune-range-val" class="tabular">60°</strong>
+                  </div>
+                  <input id="tune-range" class="tune-slider" type="range" min="30" max="120" step="5" value="60" />
+                </div>
 
-            <div class="layout-inspector">
-              <span id="inspector-item-name" class="inspector-name tabular">DRS (17%, 18%)</span>
-              <div class="inspector-controls">
-                <span class="inspector-label">Size</span>
-                <button class="pill-btn" type="button" data-layout-size="s">S</button>
-                <button class="pill-btn" type="button" data-layout-size="m">M</button>
-                <button class="pill-btn" type="button" data-layout-size="l">L</button>
-                <button id="inspector-vis-btn" class="pill-btn" type="button">Hide</button>
+                <div class="slider-field">
+                  <div class="slider-head">
+                    <label for="tune-deadzone">Deadzone</label>
+                    <strong id="tune-deadzone-val" class="tabular">2.0°</strong>
+                  </div>
+                  <input id="tune-deadzone" class="tune-slider" type="range" min="0" max="8" step="0.5" value="2" />
+                </div>
+
+                <div class="slider-field">
+                  <div class="slider-head">
+                    <label for="tune-curve">Curve Linearity</label>
+                    <strong id="tune-curve-val" class="tabular">0%</strong>
+                  </div>
+                  <input id="tune-curve" class="tune-slider" type="range" min="-50" max="50" step="5" value="0" />
+                </div>
+
+                <div class="slider-field">
+                  <div class="slider-head">
+                    <label for="tune-cutoff">Smoothing (minCutoff)</label>
+                    <strong id="tune-cutoff-val" class="tabular">1.2 Hz</strong>
+                  </div>
+                  <input id="tune-cutoff" class="tune-slider" type="range" min="0.3" max="5.0" step="0.1" value="1.2" />
+                </div>
               </div>
-            </div>
-          </article>
+
+              <label class="inline-toggle" for="tune-invert">
+                <span>Invert steering direction</span>
+                <input id="tune-invert" class="switch-input" type="checkbox" />
+              </label>
+
+              <details class="advanced-box">
+                <summary>Advanced (experimental)</summary>
+                <div class="advanced-inner">
+                  <div class="slider-field">
+                    <div class="slider-head">
+                      <label for="tune-beta">Speed responsiveness (beta)</label>
+                      <strong id="tune-beta-val" class="tabular">0.02</strong>
+                    </div>
+                    <input id="tune-beta" class="tune-slider" type="range" min="0" max="0.10" step="0.01" value="0.02" />
+                  </div>
+
+                  <div class="slider-field">
+                    <div class="slider-head">
+                      <label for="tune-prediction">Motion prediction (default OFF)</label>
+                      <strong id="tune-prediction-val" class="tabular">0 ms</strong>
+                    </div>
+                    <input id="tune-prediction" class="tune-slider" type="range" min="0" max="20" step="1" value="0" />
+                  </div>
+                </div>
+              </details>
+            </article>
+
+            <article id="layout-editor-card" class="card layout-card" aria-labelledby="layout-heading">
+              <div class="layout-card-head">
+                <div>
+                  <h2 id="layout-heading" class="card-title">Phone Cockpit Layout</h2>
+                  <span class="metric-sub">Drag buttons or choose pedal mode, syncs live</span>
+                </div>
+                <div class="preset-pills" role="group" aria-label="Pedal mode preset">
+                  <button id="preset-rocker-btn" class="pill-btn is-active" type="button">
+                    Gas ↑ / Brake ↓
+                  </button>
+                  <button id="preset-split-btn" class="pill-btn" type="button">
+                    Split Pedals
+                  </button>
+                  <button id="layout-reset-btn" class="pill-btn" type="button">
+                    Reset
+                  </button>
+                </div>
+              </div>
+
+              <div id="layout-canvas" class="layout-canvas" aria-label="Interactive phone cockpit layout preview"></div>
+
+              <div class="layout-inspector">
+                <span id="inspector-item-name" class="inspector-name tabular">DRS (17%, 18%)</span>
+                <div class="inspector-controls">
+                  <span class="inspector-label">Size</span>
+                  <button class="pill-btn" type="button" data-layout-size="s">S</button>
+                  <button class="pill-btn" type="button" data-layout-size="m">M</button>
+                  <button class="pill-btn" type="button" data-layout-size="l">L</button>
+                  <button id="inspector-vis-btn" class="pill-btn" type="button">Hide</button>
+                </div>
+              </div>
+            </article>
+          </div>
         </section>
       </main>
     </div>
+
+    <!-- ViGEmBus Install / Enable Modal -->
+    <div id="modal-backdrop" class="modal-backdrop" hidden></div>
+    <section
+      id="vigem-modal"
+      class="modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="vigem-modal-title"
+      hidden
+    >
+      <div class="modal-head">
+        <h2 id="vigem-modal-title" class="card-title">Setup ViGEmBus Driver</h2>
+        <button id="vigem-modal-close" class="btn-icon-only" type="button" aria-label="Close modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>Apexa needs the Nefarius ViGEmBus driver on Windows to expose a virtual Xbox 360 controller to games.</p>
+        <ol class="guide-steps">
+          <li>Download and run the latest <code>ViGEmBusSetup_x64.msi</code> from the official Nefarius ViGEmBus releases page on GitHub.</li>
+          <li>If ViGEmBus is already installed but disabled, open <strong>Device Manager</strong>, expand <strong>System devices</strong>, right-click <strong>Nefarius Virtual Gamepad Emulation Bus</strong>, and choose <strong>Enable device</strong>.</li>
+          <li>Restart Apexa so it detects the active driver.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Test Controller (joy.cpl) Modal -->
+    <section
+      id="joycpl-modal"
+      class="modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="joycpl-modal-title"
+      hidden
+    >
+      <div class="modal-head">
+        <h2 id="joycpl-modal-title" class="card-title">Test Virtual Xbox 360 Controller</h2>
+        <button id="joycpl-modal-close" class="btn-icon-only" type="button" aria-label="Close modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>Use Windows built-in Game Controllers tool to verify live axes and buttons before launching a game:</p>
+        <ol class="guide-steps">
+          <li>Press <strong>Win + R</strong> on your keyboard.</li>
+          <li>Type <code>joy.cpl</code> and press Enter.</li>
+          <li>Select <strong>Controller (Xbox 360 For Windows)</strong> and click <strong>Properties</strong>.</li>
+          <li>Tilt your phone, slide Gas/Brake, and press buttons to verify every axis responds smoothly.</li>
+        </ol>
+        <button id="copy-joycpl-btn" class="btn btn-secondary" type="button">
+          Copy "joy.cpl"
+        </button>
+      </div>
+    </section>
 
     <script type="module" src="./main.ts"></script>
   </body>
