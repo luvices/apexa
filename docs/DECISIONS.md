@@ -42,3 +42,9 @@ This document records design and implementation decisions made during the build 
 ## 7. Python Virtual Environment Preference
 - **Decision:** Support Python 3.11+ and prefer `py -3.11` when initializing `.venv` on Windows.
 - **Rationale:** Avoids binary wheel gaps on newer Python patch releases for native dependencies such as `vgamepad` and `aiohttp`.
+
+## 8. `vgamepad` Installation & Virtual Device Lifecycle
+- **Decision:** Set `VGAMEPAD_SKIP_VIGEMBUS_INSTALL=true` during automated `pip install` (`run.bat` and docs), and verify ViGEmBus availability safely at runtime.
+- **Rationale:** `vgamepad`'s `setup.py` runs a slow registry scan for an older ViGEmBus display string and can launch an interactive `msiexec` installer that blocks non-interactive setups even when ViGEmBus 1.22+ is already installed. Runtime detection in `server/gamepad.py` handles missing drivers cleanly and displays install instructions in the dashboard.
+- **Device Lifecycle:** Instantiate virtual Xbox 360 slot 1 when the server starts (if ViGEmBus is present) and reset inputs to neutral on disconnect, session replacement, or token rotation rather than unplugging and re-plugging the virtual USB device on every brief Wi-Fi reconnect.
+
