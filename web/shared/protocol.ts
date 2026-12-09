@@ -23,6 +23,36 @@ export interface ControllerConfig {
   predictionMs: number;
 }
 
+export type LayoutItemId =
+  | "wheel_hud"
+  | "rocker_pedal"
+  | "brake_pedal"
+  | "gas_pedal"
+  | "shift_up"
+  | "shift_down"
+  | "drs"
+  | "look_back"
+  | "pit_pause"
+  | "menu"
+  | "btn_1"
+  | "btn_2";
+
+export interface LayoutItemRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  visible: boolean;
+}
+
+export type PedalMode = "rocker" | "split";
+
+export interface ControllerLayout {
+  preset: "rocker" | "split" | "custom";
+  pedalMode: PedalMode;
+  items: Record<LayoutItemId, LayoutItemRect>;
+}
+
 export interface ControllerState {
   seq: number;
   steer: number; // -32768..32767
@@ -64,6 +94,7 @@ export interface DashboardSnapshot {
     buttons: number;
   };
   config: ControllerConfig;
+  layout: ControllerLayout;
 }
 
 export function encodeState(state: ControllerState): ArrayBuffer {

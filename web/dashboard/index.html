@@ -172,6 +172,39 @@
               <div id="preview-buttons-grid" class="preview-buttons-grid"></div>
             </div>
           </article>
+
+          <article id="layout-editor-card" class="card layout-card" aria-labelledby="layout-heading">
+            <div class="layout-card-head">
+              <div>
+                <h2 id="layout-heading" class="card-title">Phone Cockpit Layout</h2>
+                <span class="metric-sub">Drag buttons or choose pedal mode here, updates phone live</span>
+              </div>
+              <div class="preset-pills" role="group" aria-label="Pedal mode preset">
+                <button id="preset-rocker-btn" class="pill-btn is-active" type="button">
+                  Gas ↑ / Brake ↓
+                </button>
+                <button id="preset-split-btn" class="pill-btn" type="button">
+                  Split Pedals
+                </button>
+                <button id="layout-reset-btn" class="pill-btn" type="button">
+                  Reset
+                </button>
+              </div>
+            </div>
+
+            <div id="layout-canvas" class="layout-canvas" aria-label="Interactive phone cockpit layout preview"></div>
+
+            <div class="layout-inspector">
+              <span id="inspector-item-name" class="inspector-name tabular">DRS (17%, 18%)</span>
+              <div class="inspector-controls">
+                <span class="inspector-label">Size</span>
+                <button class="pill-btn" type="button" data-layout-size="s">S</button>
+                <button class="pill-btn" type="button" data-layout-size="m">M</button>
+                <button class="pill-btn" type="button" data-layout-size="l">L</button>
+                <button id="inspector-vis-btn" class="pill-btn" type="button">Hide</button>
+              </div>
+            </div>
+          </article>
         </section>
       </main>
     </div>

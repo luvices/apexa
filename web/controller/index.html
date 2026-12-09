@@ -10,7 +10,7 @@
   </head>
   <body>
     <main class="controller-shell">
-      <header class="ctrl-header">
+      <header id="pre-drive-header" class="ctrl-header">
         <div id="ctrl-brand" class="ctrl-brand"></div>
         <div class="header-right">
           <span id="rtt-pill" class="rtt-pill tabular">-- ms</span>
@@ -47,9 +47,9 @@
       <!-- Step 1: Start & Sensor Permission Gesture -->
       <section id="start-card" class="card start-card" hidden>
         <span class="step-kicker">READY TO RACE</span>
-        <h1 class="stage-heading">Aktifkan Sensor Setir</h1>
+        <h1 class="stage-heading">Aktifkan Setir & Layar Penuh</h1>
         <p class="stage-message">
-          Tap tombol di bawah untuk mengizinkan akses gyro dan akselerometer pada browser HP.
+          Putar HP ke landscape, lalu tap Mulai untuk izin sensor gyro, fullscreen, dan screen wake lock.
         </p>
         <div id="sensor-error-box" class="inline-alert" role="alert" hidden>
           <span id="sensor-error-text"></span>
@@ -58,7 +58,7 @@
           Mulai
         </button>
         <button id="manual-fallback-btn" class="btn-ghost" type="button" hidden>
-          Lanjut dengan slider manual
+          Lanjut tanpa sensor (slider manual)
         </button>
       </section>
 
@@ -72,7 +72,7 @@
         <div id="calib-step-1" class="calib-body">
           <h1 class="stage-heading">Pegang HP Lurus</h1>
           <p class="stage-message">
-            Posisikan HP dalam orientasi landscape lurus menghadap depan, lalu tap Center.
+            Posisikan HP landscape lurus menghadap depan, lalu tap Center.
           </p>
           <button id="calib-center-btn" class="btn-primary" type="button">
             Center
@@ -82,7 +82,7 @@
         <div id="calib-step-2" class="calib-body" hidden>
           <h1 class="stage-heading">Miringkan ke Kanan</h1>
           <p class="stage-message">
-            Putar HP searah jarum jam ke kanan sekitar 25 derajat untuk deteksi arah otomatis, lalu tap Selesai.
+            Putar HP ke kanan sekitar 25 derajat untuk deteksi arah otomatis, lalu tap Selesai.
           </p>
           <p id="calib-hint" class="calib-hint" role="status" hidden></p>
           <div class="calib-actions">
@@ -100,30 +100,34 @@
         </button>
       </section>
 
-      <!-- Step 3: Active Drive Console (M3 Gyro + Test Pedals/Buttons) -->
-      <section id="drive-panel" class="drive-panel" hidden>
-        <div class="card wheel-card">
-          <div class="wheel-toolbar">
-            <button id="quick-center-btn" class="btn-mini" type="button">
+      <!-- Step 3: Horizontal Landscape Cockpit -->
+      <section id="drive-panel" class="drive-cockpit" hidden>
+        <div class="cockpit-topbar">
+          <div class="hud-chip">
+            <span id="hud-dot" class="dot is-ok" aria-hidden="true"></span>
+            <span id="hud-rtt" class="tabular">-- ms</span>
+          </div>
+          <div id="drive-toast" class="drive-toast" role="status" hidden>
+            <span id="drive-toast-text"></span>
+          </div>
+          <div class="hud-actions">
+            <button id="quick-center-btn" class="hud-btn" type="button" aria-label="Center steering">
               <span id="center-icon" class="btn-icon"></span>
               <span>Center</span>
             </button>
-            <button id="open-calib-btn" class="btn-mini" type="button">
-              <span>Kalibrasi</span>
-            </button>
-            <button id="open-settings-btn" class="btn-mini" type="button" aria-label="Open steering settings">
+            <button id="open-settings-btn" class="hud-btn" type="button" aria-label="Open steering settings">
               <span id="settings-icon" class="btn-icon"></span>
-              <span>Settings</span>
             </button>
           </div>
+        </div>
 
-          <div class="wheel-stage">
+        <div id="cockpit-canvas" class="cockpit-canvas">
+          <!-- Wheel HUD -->
+          <div id="item-wheel_hud" class="cockpit-item wheel-hud">
             <svg
               id="wheel-svg"
               class="wheel-svg"
               viewBox="0 0 180 180"
-              width="148"
-              height="148"
               aria-hidden="true"
             >
               <circle cx="90" cy="90" r="72" fill="none" stroke="#2A2F36" stroke-width="14" />
@@ -139,75 +143,91 @@
               <circle cx="90" cy="90" r="22" fill="#1C2026" stroke="#FF5A1F" stroke-width="3" />
               <circle cx="90" cy="90" r="6" fill="#22D3EE" />
             </svg>
-
-            <div class="wheel-metrics">
-              <strong id="wheel-deg-readout" class="wheel-deg tabular">0.0°</strong>
+            <div class="wheel-hud-numbers">
+              <strong id="wheel-deg-readout" class="wheel-deg tabular">0°</strong>
               <span id="wheel-pct-readout" class="wheel-pct tabular">0%</span>
-              <span id="sensor-mode-badge" class="sensor-badge">Gyro + Accel</span>
+            </div>
+            <div id="manual-steer-wrap" class="manual-steer-wrap" hidden>
+              <input
+                id="steer-slider"
+                class="range-control is-steer"
+                type="range"
+                min="-32768"
+                max="32767"
+                step="128"
+                value="0"
+                aria-label="Manual steering"
+              />
             </div>
           </div>
 
-          <div id="manual-steer-wrap" class="manual-steer-wrap" hidden>
-            <div class="control-head">
-              <label for="steer-slider" class="control-label">Manual Steer Fallback</label>
-              <button id="manual-center-btn" class="btn-mini" type="button">Zero</button>
+          <!-- Combined Gas-Up / Brake-Down Vertical Rocker -->
+          <div id="item-rocker_pedal" class="cockpit-item rocker-pedal" role="slider" aria-label="Gas up and brake down pedal">
+            <div class="rocker-half is-gas">
+              <div id="rocker-gas-fill" class="rocker-fill is-gas"></div>
+              <span class="rocker-label">GAS</span>
+              <strong id="rocker-gas-val" class="rocker-val tabular">0%</strong>
             </div>
-            <input
-              id="steer-slider"
-              class="range-control is-steer"
-              type="range"
-              min="-32768"
-              max="32767"
-              step="128"
-              value="0"
-            />
-          </div>
-        </div>
-
-        <div class="pedal-grid">
-          <div class="card control-card">
-            <div class="control-head">
-              <label for="brake-slider" class="control-label">Brake (LT)</label>
-              <strong id="brake-readout" class="control-value is-brake tabular">0%</strong>
+            <div class="rocker-center-line" aria-hidden="true"></div>
+            <div id="rocker-thumb" class="rocker-thumb" aria-hidden="true"></div>
+            <div class="rocker-half is-brake">
+              <div id="rocker-brake-fill" class="rocker-fill is-brake"></div>
+              <strong id="rocker-brake-val" class="rocker-val tabular">0%</strong>
+              <span class="rocker-label">BRAKE</span>
             </div>
-            <input
-              id="brake-slider"
-              class="range-control is-brake"
-              type="range"
-              min="0"
-              max="255"
-              step="1"
-              value="0"
-            />
           </div>
 
-          <div class="card control-card">
-            <div class="control-head">
-              <label for="gas-slider" class="control-label">Gas (RT)</label>
-              <strong id="gas-readout" class="control-value is-gas tabular">0%</strong>
-            </div>
-            <input
-              id="gas-slider"
-              class="range-control is-gas"
-              type="range"
-              min="0"
-              max="255"
-              step="1"
-              value="0"
-            />
+          <!-- Split Pedals (for Split Preset) -->
+          <div id="item-brake_pedal" class="cockpit-item split-pedal is-brake" role="slider" aria-label="Brake pedal" hidden>
+            <div id="split-brake-fill" class="split-fill is-brake"></div>
+            <span class="split-label">BRAKE</span>
+            <strong id="split-brake-val" class="split-val tabular">0%</strong>
           </div>
-        </div>
 
-        <div class="card control-card">
-          <div class="control-head">
-            <span class="control-label">Xbox 360 Buttons</span>
-            <button id="reset-all-btn" class="btn-mini" type="button">Zero Pedals</button>
+          <div id="item-gas_pedal" class="cockpit-item split-pedal is-gas" role="slider" aria-label="Gas pedal" hidden>
+            <div id="split-gas-fill" class="split-fill is-gas"></div>
+            <span class="split-label">GAS</span>
+            <strong id="split-gas-val" class="split-val tabular">0%</strong>
           </div>
-          <div id="dummy-buttons-grid" class="dummy-buttons-grid"></div>
+
+          <!-- Racing Buttons -->
+          <button id="item-shift_up" class="cockpit-item cockpit-btn" type="button">
+            <span>SHIFT UP</span><small>RB</small>
+          </button>
+          <button id="item-shift_down" class="cockpit-item cockpit-btn" type="button">
+            <span>SHIFT DN</span><small>LB</small>
+          </button>
+          <button id="item-drs" class="cockpit-item cockpit-btn is-accent" type="button">
+            <span>DRS</span><small>A</small>
+          </button>
+          <button id="item-look_back" class="cockpit-item cockpit-btn" type="button">
+            <span>LOOK BK</span><small>R3</small>
+          </button>
+          <button id="item-pit_pause" class="cockpit-item cockpit-btn is-compact" type="button">
+            <span>PIT</span><small>START</small>
+          </button>
+          <button id="item-menu" class="cockpit-item cockpit-btn is-compact" type="button">
+            <span>MENU</span><small>BACK</small>
+          </button>
+          <button id="item-btn_1" class="cockpit-item cockpit-btn is-compact" type="button">
+            <span>BTN 1</span><small>X</small>
+          </button>
+          <button id="item-btn_2" class="cockpit-item cockpit-btn is-compact" type="button">
+            <span>BTN 2</span><small>Y</small>
+          </button>
         </div>
       </section>
 
-      <!-- Settings Slide-in Drawer -->
+      <!-- Portrait Orientation Blocker -->
+      <div id="portrait-overlay" class="portrait-overlay" hidden>
+        <div id="rotate-icon" class="rotate-icon"></div>
+        <h2 class="stage-heading">Putar HP ke landscape</h2>
+        <p class="stage-message">
+          Apexa Drive dirancang untuk posisi horizontal agar setir dan pedal nyaman dipakai.
+        </p>
+      </div>
+
+      <!-- Minimal Settings Slide-in Drawer (layout editing lives on PC dashboard) -->
       <div id="settings-backdrop" class="drawer-backdrop" hidden></div>
       <aside
         id="settings-drawer"
@@ -218,8 +238,8 @@
         hidden
       >
         <div class="drawer-head">
-          <h2 id="settings-title" class="drawer-title">Steering Settings</h2>
-          <button id="close-settings-btn" class="btn-icon-only" type="button" aria-label="Close settings">
+          <h2 id="settings-title" class="drawer-title">Drive Menu</h2>
+          <button id="close-settings-btn" class="btn-icon-only" type="button" aria-label="Close menu">
             <span id="close-settings-icon"></span>
           </button>
         </div>
@@ -228,33 +248,23 @@
           <label class="toggle-row" for="invert-toggle">
             <div>
               <strong>Invert Steering</strong>
-              <span>Balik arah kiri dan kanan setir</span>
+              <span>Balik arah kiri dan kanan</span>
             </div>
             <input id="invert-toggle" class="switch-input" type="checkbox" />
           </label>
 
-          <div class="config-summary">
-            <div class="summary-item">
-              <span>Range</span>
-              <strong id="cfg-range" class="tabular">60°</strong>
-            </div>
-            <div class="summary-item">
-              <span>Deadzone</span>
-              <strong id="cfg-deadzone" class="tabular">2.0°</strong>
-            </div>
-            <div class="summary-item">
-              <span>Curve</span>
-              <strong id="cfg-curve" class="tabular">0%</strong>
-            </div>
-            <div class="summary-item">
-              <span>One Euro</span>
-              <strong id="cfg-smooth" class="tabular">1.2 / 0.02</strong>
-            </div>
-          </div>
+          <button id="drawer-fullscreen-btn" class="btn-secondary" type="button">
+            <span id="fullscreen-icon" class="btn-icon"></span>
+            <span>Toggle Fullscreen</span>
+          </button>
 
           <button id="drawer-recalib-btn" class="btn-secondary" type="button">
-            Buka Kalibrasi Ulang
+            Kalibrasi Ulang Setir
           </button>
+
+          <p class="drawer-note">
+            Ubah posisi tombol dan mode pedal dari Dashboard PC di laptop. Perubahan langsung tampil di layar HP ini.
+          </p>
         </div>
       </aside>
     </main>

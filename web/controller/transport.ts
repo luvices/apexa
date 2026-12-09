@@ -7,6 +7,7 @@
 
 import {
   type ControllerConfig,
+  type ControllerLayout,
   type ControllerState,
   encodeState,
   PROTOCOL_VERSION,
@@ -23,8 +24,13 @@ export type ConnectionPhase =
 
 export interface TransportCallbacks {
   onPhaseChange: (phase: ConnectionPhase, detail?: string) => void;
-  onWelcome: (controllerId: number, config: ControllerConfig) => void;
+  onWelcome: (
+    controllerId: number,
+    config: ControllerConfig,
+    layout?: ControllerLayout
+  ) => void;
   onConfig: (configPatch: Partial<ControllerConfig>) => void;
+  onLayout: (layout: ControllerLayout) => void;
   onRtt: (rttMs: number) => void;
 }
 
@@ -107,8 +113,9 @@ export class ControllerTransport {
         this.attempt = 0;
         const controllerId = Number(msg.controllerId ?? 1);
         const config = msg.config as ControllerConfig;
+        const layout = msg.layout as ControllerLayout | undefined;
         this.callbacks.onPhaseChange("connected");
-        this.callbacks.onWelcome(controllerId, config);
+        this.callbacks.onWelcome(controllerId, config, layout);
         this.sendPing();
         this.pingTimer = window.setInterval(() => this.sendPing(), 1000);
         if (this.streamingEnabled) {
@@ -120,6 +127,8 @@ export class ControllerTransport {
         this.callbacks.onRtt(this.lastMeasuredRtt);
       } else if (msg.type === "config") {
         this.callbacks.onConfig(msg as Partial<ControllerConfig>);
+      } else if (msg.type === "layout" && msg.layout) {
+        this.callbacks.onLayout(msg.layout as ControllerLayout);
       } else if (msg.type === "error") {
         const code = String(msg.code || "");
         const errMsg = String(msg.message || "Authentication failed");

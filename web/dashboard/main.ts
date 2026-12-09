@@ -1,6 +1,7 @@
 import "./styles.css";
 import { APEXA_WORDMARK_SVG, ICONS } from "../shared/brand";
-import { ButtonMask, type DashboardSnapshot } from "../shared/protocol";
+import { ButtonMask, type ControllerLayout, type DashboardSnapshot } from "../shared/protocol";
+import { DashboardLayoutEditor } from "./layout-editor";
 
 const brandLogoEl = document.getElementById("brand-logo")!;
 const errorBannerEl = document.getElementById("dashboard-error")!;
@@ -74,6 +75,21 @@ let lastQrUrl = "";
 let copyTimer: number | null = null;
 let ws: WebSocket | null = null;
 let reconnectTimer: number | null = null;
+
+const layoutCardEl = document.getElementById("layout-editor-card")!;
+const layoutEditor = new DashboardLayoutEditor(
+  layoutCardEl,
+  async (nextLayout: ControllerLayout) => {
+    const res = await fetch("/api/layout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(nextLayout),
+    });
+    if (res.ok) {
+      renderSnapshot((await res.json()) as DashboardSnapshot);
+    }
+  }
+);
 
 function renderInputPreview(preview: DashboardSnapshot["inputPreview"]): void {
   const steerPct = Math.round((preview.steer / 32767) * 100);
@@ -171,6 +187,10 @@ function renderSnapshot(data: DashboardSnapshot): void {
     emptyStateEl.hidden = false;
     connectedPanelEl.hidden = true;
     renderInputPreview({ steer: 0, throttle: 0, brake: 0, buttons: 0 });
+  }
+
+  if (data.layout) {
+    layoutEditor.setLayout(data.layout);
   }
 }
 

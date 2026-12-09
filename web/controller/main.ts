@@ -1,7 +1,13 @@
 import "./styles.css";
 import { APEXA_WORDMARK_SVG, ICONS } from "../shared/brand";
-import { ButtonMask, type ControllerConfig } from "../shared/protocol";
+import {
+  ButtonMask,
+  type ControllerConfig,
+  type ControllerLayout,
+  type LayoutItemId,
+} from "../shared/protocol";
 import { mapSteeringToInt16, OneEuroFilter } from "./filters";
+import { CockpitInputController, type RockerOutput } from "./inputs";
 import {
   ComplementaryWheelEstimator,
   getScreenOrientationAngle,
@@ -11,6 +17,7 @@ import { type ConnectionPhase, ControllerTransport } from "./transport";
 
 type UiStage = "status" | "start" | "calibrate" | "drive";
 
+const preDriveHeaderEl = document.getElementById("pre-drive-header")!;
 const brandEl = document.getElementById("ctrl-brand")!;
 const rttPillEl = document.getElementById("rtt-pill")!;
 const connBadgeEl = document.getElementById("conn-badge")!;
@@ -41,41 +48,55 @@ const calibSkipBtn = document.getElementById("calib-skip-btn") as HTMLButtonElem
 const calibHintEl = document.getElementById("calib-hint")!;
 
 const drivePanelEl = document.getElementById("drive-panel")!;
+const cockpitCanvasEl = document.getElementById("cockpit-canvas")!;
+const hudDotEl = document.getElementById("hud-dot")!;
+const hudRttEl = document.getElementById("hud-rtt")!;
+const driveToastEl = document.getElementById("drive-toast")!;
+const driveToastTextEl = document.getElementById("drive-toast-text")!;
+
 const wheelSvgEl = document.getElementById("wheel-svg") as unknown as SVGSVGElement;
 const wheelDegReadoutEl = document.getElementById("wheel-deg-readout")!;
 const wheelPctReadoutEl = document.getElementById("wheel-pct-readout")!;
-const sensorModeBadgeEl = document.getElementById("sensor-mode-badge")!;
 const quickCenterBtn = document.getElementById("quick-center-btn") as HTMLButtonElement;
-const openCalibBtn = document.getElementById("open-calib-btn") as HTMLButtonElement;
 const openSettingsBtn = document.getElementById("open-settings-btn") as HTMLButtonElement;
 const centerIconEl = document.getElementById("center-icon")!;
 const settingsIconEl = document.getElementById("settings-icon")!;
 
 const manualSteerWrapEl = document.getElementById("manual-steer-wrap")!;
 const steerSliderEl = document.getElementById("steer-slider") as HTMLInputElement;
-const manualCenterBtn = document.getElementById("manual-center-btn") as HTMLButtonElement;
-const brakeSliderEl = document.getElementById("brake-slider") as HTMLInputElement;
-const gasSliderEl = document.getElementById("gas-slider") as HTMLInputElement;
-const brakeReadoutEl = document.getElementById("brake-readout")!;
-const gasReadoutEl = document.getElementById("gas-readout")!;
-const resetAllBtn = document.getElementById("reset-all-btn") as HTMLButtonElement;
-const dummyButtonsGridEl = document.getElementById("dummy-buttons-grid")!;
+
+const rockerPedalEl = document.getElementById("item-rocker_pedal")!;
+const rockerGasFillEl = document.getElementById("rocker-gas-fill")!;
+const rockerGasValEl = document.getElementById("rocker-gas-val")!;
+const rockerBrakeFillEl = document.getElementById("rocker-brake-fill")!;
+const rockerBrakeValEl = document.getElementById("rocker-brake-val")!;
+const rockerThumbEl = document.getElementById("rocker-thumb")!;
+
+const brakePedalEl = document.getElementById("item-brake_pedal")!;
+const splitBrakeFillEl = document.getElementById("split-brake-fill")!;
+const splitBrakeValEl = document.getElementById("split-brake-val")!;
+const gasPedalEl = document.getElementById("item-gas_pedal")!;
+const splitGasFillEl = document.getElementById("split-gas-fill")!;
+const splitGasValEl = document.getElementById("split-gas-val")!;
+
+const portraitOverlayEl = document.getElementById("portrait-overlay")!;
+const rotateIconEl = document.getElementById("rotate-icon")!;
 
 const settingsBackdropEl = document.getElementById("settings-backdrop")!;
 const settingsDrawerEl = document.getElementById("settings-drawer")!;
 const closeSettingsBtn = document.getElementById("close-settings-btn") as HTMLButtonElement;
 const closeSettingsIconEl = document.getElementById("close-settings-icon")!;
+const fullscreenIconEl = document.getElementById("fullscreen-icon")!;
 const invertToggleEl = document.getElementById("invert-toggle") as HTMLInputElement;
+const drawerFullscreenBtn = document.getElementById("drawer-fullscreen-btn") as HTMLButtonElement;
 const drawerRecalibBtn = document.getElementById("drawer-recalib-btn") as HTMLButtonElement;
-const cfgRangeEl = document.getElementById("cfg-range")!;
-const cfgDeadzoneEl = document.getElementById("cfg-deadzone")!;
-const cfgCurveEl = document.getElementById("cfg-curve")!;
-const cfgSmoothEl = document.getElementById("cfg-smooth")!;
 
 brandEl.innerHTML = APEXA_WORDMARK_SVG;
 centerIconEl.innerHTML = ICONS.crosshair;
 settingsIconEl.innerHTML = ICONS.sliders;
 closeSettingsIconEl.innerHTML = ICONS.close;
+rotateIconEl.innerHTML = ICONS.rotatePhone;
+fullscreenIconEl.innerHTML = ICONS.fullscreen;
 
 const params = new URLSearchParams(location.search);
 const token = params.get("t") || "";
@@ -84,6 +105,8 @@ let currentStage: UiStage = "status";
 let motionActive = false;
 let manualSteerMode = false;
 let lastFilterTimeMs = 0;
+let wakeLockSentinel: WakeLockSentinel | null = null;
+let toastHideTimer: number | null = null;
 
 let config: ControllerConfig = {
   rangeDeg: 60,
@@ -98,10 +121,96 @@ let config: ControllerConfig = {
 const estimator = new ComplementaryWheelEstimator();
 const oneEuro = new OneEuroFilter(config.minCutoff, config.beta);
 
-let discreteThrottle = 0;
-let discreteBrake = 0;
-let discreteButtons = 0;
-const activePointers = new Map<number, { mask: number; el: HTMLButtonElement }>();
+const LAYOUT_ELEMENT_IDS: LayoutItemId[] = [
+  "wheel_hud",
+  "rocker_pedal",
+  "brake_pedal",
+  "gas_pedal",
+  "shift_up",
+  "shift_down",
+  "drs",
+  "look_back",
+  "pit_pause",
+  "menu",
+  "btn_1",
+  "btn_2",
+];
+
+function applyLayout(layout: ControllerLayout): void {
+  for (const id of LAYOUT_ELEMENT_IDS) {
+    const el = document.getElementById(`item-${id}`);
+    const rect = layout.items[id];
+    if (!el || !rect) continue;
+    el.hidden = !rect.visible;
+    el.style.left = `${rect.x}%`;
+    el.style.top = `${rect.y}%`;
+    el.style.width = `${rect.w}%`;
+    el.style.height = `${rect.h}%`;
+  }
+}
+
+function showDriveToast(text: string, isOk = false, autoHideMs = 0): void {
+  if (toastHideTimer !== null) {
+    window.clearTimeout(toastHideTimer);
+    toastHideTimer = null;
+  }
+  driveToastTextEl.textContent = text;
+  driveToastEl.classList.toggle("is-ok", isOk);
+  driveToastEl.hidden = false;
+  if (autoHideMs > 0) {
+    toastHideTimer = window.setTimeout(() => {
+      driveToastEl.hidden = true;
+    }, autoHideMs);
+  }
+}
+
+function updateOrientationOverlay(): void {
+  const isPortrait = window.innerHeight > window.innerWidth;
+  const requiresLandscape = currentStage === "drive" || currentStage === "calibrate";
+  portraitOverlayEl.hidden = !(requiresLandscape && isPortrait);
+}
+
+window.addEventListener("resize", updateOrientationOverlay);
+window.addEventListener("orientationchange", updateOrientationOverlay);
+
+async function enterFullscreenAndLock(): Promise<void> {
+  const docEl = document.documentElement as HTMLElement & {
+    webkitRequestFullscreen?: () => Promise<void> | void;
+  };
+  try {
+    if (!document.fullscreenElement) {
+      if (docEl.requestFullscreen) {
+        await docEl.requestFullscreen();
+      } else if (docEl.webkitRequestFullscreen) {
+        await docEl.webkitRequestFullscreen();
+      }
+    }
+  } catch {
+    // Expected on iOS Safari where Fullscreen API is unavailable
+  }
+  try {
+    const orientation = screen.orientation as ScreenOrientation & {
+      lock?: (orientation: string) => Promise<void>;
+    };
+    if (orientation && typeof orientation.lock === "function") {
+      await orientation.lock("landscape");
+    }
+  } catch {
+    // Fallback is handled by #portrait-overlay
+  }
+}
+
+async function acquireWakeLock(): Promise<void> {
+  const nav = navigator as Navigator & {
+    wakeLock?: { request: (type: "screen") => Promise<WakeLockSentinel> };
+  };
+  if (!nav.wakeLock) return;
+  try {
+    wakeLockSentinel = await nav.wakeLock.request("screen");
+  } catch {
+    // Ignore if denied or unsupported
+  }
+}
 
 function getDeviceName(): string {
   const ua = navigator.userAgent;
@@ -113,11 +222,13 @@ function getDeviceName(): string {
 
 function setStage(stage: UiStage): void {
   currentStage = stage;
+  preDriveHeaderEl.hidden = stage === "drive";
   statusCardEl.hidden = stage !== "status";
   startCardEl.hidden = stage !== "start";
   calibrateCardEl.hidden = stage !== "calibrate";
   drivePanelEl.hidden = stage !== "drive";
   transport.setStreamingEnabled(stage === "drive");
+  updateOrientationOverlay();
 }
 
 function setBadge(state: "connecting" | "connected" | "error", label: string): void {
@@ -130,30 +241,29 @@ function setBadge(state: "connecting" | "connected" | "error", label: string): v
 function applyConfigUI(): void {
   oneEuro.setParams(config.minCutoff, config.beta);
   invertToggleEl.checked = config.invert;
-  cfgRangeEl.textContent = `${config.rangeDeg}°`;
-  cfgDeadzoneEl.textContent = `${config.deadzoneDeg.toFixed(1)}°`;
-  cfgCurveEl.textContent = `${config.curve > 0 ? "+" : ""}${config.curve}%`;
-  cfgSmoothEl.textContent = `${config.minCutoff.toFixed(1)} / ${config.beta.toFixed(2)}`;
 }
 
 function updateWheelDisplay(effectiveDeg: number, steerInt16: number): void {
   const pct = Math.round((steerInt16 / 32767) * 100);
   const clampedPct = Math.max(-100, Math.min(100, pct));
   wheelSvgEl.style.transform = `rotate(${effectiveDeg.toFixed(1)}deg)`;
-  wheelDegReadoutEl.textContent = `${effectiveDeg > 0 ? "+" : ""}${effectiveDeg.toFixed(1)}°`;
+  wheelDegReadoutEl.textContent = `${Math.round(effectiveDeg) > 0 ? "+" : ""}${Math.round(effectiveDeg)}°`;
   wheelPctReadoutEl.textContent = `${clampedPct > 0 ? "+" : ""}${clampedPct}%`;
 }
 
-function updateDiscreteReadouts(): void {
-  brakeReadoutEl.textContent = `${Math.round((discreteBrake / 255) * 100)}%`;
-  gasReadoutEl.textContent = `${Math.round((discreteThrottle / 255) * 100)}%`;
-}
+let wasInterruptedInDrive = false;
 
 const transport = new ControllerTransport(token, getDeviceName(), {
   onPhaseChange(phase: ConnectionPhase, detail?: string) {
     retryBtn.hidden = true;
     if (phase === "connected") {
       setBadge("connected", "Connected");
+      hudDotEl.className = "dot is-ok";
+      if (wasInterruptedInDrive && currentStage === "drive") {
+        wasInterruptedInDrive = false;
+        showDriveToast("Tersambung kembali", true, 2200);
+        return;
+      }
       if (motionActive || manualSteerMode) {
         setStage("drive");
       } else {
@@ -162,8 +272,17 @@ const transport = new ControllerTransport(token, getDeviceName(), {
       return;
     }
 
+    if (phase === "reconnecting" && currentStage === "drive") {
+      wasInterruptedInDrive = true;
+      hudDotEl.className = "dot is-err";
+      hudRttEl.textContent = "-- ms";
+      showDriveToast("Koneksi terputus, menyambung ulang...", false);
+      return;
+    }
+
     setStage("status");
     rttPillEl.textContent = "-- ms";
+    hudRttEl.textContent = "-- ms";
     if (phase === "connecting" || phase === "reconnecting") {
       setBadge("connecting", phase === "connecting" ? "Connecting" : "Reconnecting");
       headingEl.textContent =
@@ -184,10 +303,11 @@ const transport = new ControllerTransport(token, getDeviceName(), {
     }
   },
 
-  onWelcome(controllerId, serverConfig) {
+  onWelcome(controllerId, serverConfig, layout) {
     slotValueEl.textContent = `#${controllerId}`;
     config = { ...config, ...serverConfig };
     applyConfigUI();
+    if (layout) applyLayout(layout);
   },
 
   onConfig(patch) {
@@ -195,11 +315,70 @@ const transport = new ControllerTransport(token, getDeviceName(), {
     applyConfigUI();
   },
 
+  onLayout(layout) {
+    applyLayout(layout);
+  },
+
   onRtt(rttMs) {
     const label = `${Math.round(rttMs)} ms`;
     rttPillEl.textContent = label;
     rttValueEl.textContent = label;
+    hudRttEl.textContent = label;
   },
+});
+
+const cockpitInputs = new CockpitInputController((snap) => {
+  transport.setDiscreteInputs(snap.throttle, snap.brake, snap.buttons);
+});
+
+cockpitInputs.bindRockerPedal(rockerPedalEl, (out: RockerOutput) => {
+  const gasPct = Math.round((out.throttle / 255) * 100);
+  const brakePct = Math.round((out.brake / 255) * 100);
+  rockerGasFillEl.style.height = `${gasPct}%`;
+  rockerGasValEl.textContent = `${gasPct}%`;
+  rockerBrakeFillEl.style.height = `${brakePct}%`;
+  rockerBrakeValEl.textContent = `${brakePct}%`;
+  const thumbTopPct = 50 - out.axisNorm * 42;
+  rockerThumbEl.style.top = `${thumbTopPct}%`;
+});
+
+cockpitInputs.bindSplitPedal(gasPedalEl, "gas", (byteVal) => {
+  const pct = Math.round((byteVal / 255) * 100);
+  splitGasFillEl.style.height = `${pct}%`;
+  splitGasValEl.textContent = `${pct}%`;
+});
+
+cockpitInputs.bindSplitPedal(brakePedalEl, "brake", (byteVal) => {
+  const pct = Math.round((byteVal / 255) * 100);
+  splitBrakeFillEl.style.height = `${pct}%`;
+  splitBrakeValEl.textContent = `${pct}%`;
+});
+
+const BUTTON_BINDINGS: Array<[string, number]> = [
+  ["item-shift_up", ButtonMask.SHIFT_UP],
+  ["item-shift_down", ButtonMask.SHIFT_DOWN],
+  ["item-drs", ButtonMask.DRS],
+  ["item-look_back", ButtonMask.LOOK_BACK],
+  ["item-pit_pause", ButtonMask.PIT_PAUSE],
+  ["item-menu", ButtonMask.MENU],
+  ["item-btn_1", ButtonMask.BTN_1],
+  ["item-btn_2", ButtonMask.BTN_2],
+];
+
+for (const [elId, mask] of BUTTON_BINDINGS) {
+  const el = document.getElementById(elId);
+  if (el) cockpitInputs.bindButton(el, mask);
+}
+
+cockpitCanvasEl.addEventListener("contextmenu", (ev) => ev.preventDefault());
+
+window.addEventListener("blur", () => cockpitInputs.releaseAll());
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    cockpitInputs.releaseAll();
+  } else if (currentStage === "drive") {
+    void acquireWakeLock();
+  }
 });
 
 function handleDeviceMotion(event: DeviceMotionEvent): void {
@@ -236,7 +415,6 @@ function handleDeviceMotion(event: DeviceMotionEvent): void {
     config
   );
 
-  sensorModeBadgeEl.textContent = estimator.hasGyro ? "Gyro + Accel" : "Accel Only";
   transport.setSteer(steerInt16);
   updateWheelDisplay(effectiveDeg, steerInt16);
 }
@@ -268,6 +446,9 @@ startBtn.addEventListener("click", async () => {
   manualFallbackBtn.hidden = true;
 
   const perm = await requestMotionPermission();
+  await enterFullscreenAndLock();
+  await acquireWakeLock();
+
   if (perm === "granted") {
     attachMotionListener();
     manualSteerMode = false;
@@ -287,20 +468,16 @@ startBtn.addEventListener("click", async () => {
   }
 });
 
-manualFallbackBtn.addEventListener("click", () => {
+manualFallbackBtn.addEventListener("click", async () => {
+  await enterFullscreenAndLock();
+  await acquireWakeLock();
   manualSteerMode = true;
   manualSteerWrapEl.hidden = false;
-  sensorModeBadgeEl.textContent = "Manual Slider";
   setStage("drive");
 });
 
-calibCenterBtn.addEventListener("click", () => {
-  showCalibrationStep2();
-});
-
-calibBackBtn.addEventListener("click", () => {
-  showCalibrationStep1();
-});
+calibCenterBtn.addEventListener("click", showCalibrationStep2);
+calibBackBtn.addEventListener("click", showCalibrationStep1);
 
 calibDoneBtn.addEventListener("click", () => {
   const res = estimator.completeRightTiltCalibration(12);
@@ -321,7 +498,6 @@ calibSkipBtn.addEventListener("click", () => {
   if (!estimator.hasAccel) {
     manualSteerMode = true;
     manualSteerWrapEl.hidden = false;
-    sensorModeBadgeEl.textContent = "Manual Slider";
   }
   setStage("drive");
 });
@@ -333,11 +509,6 @@ quickCenterBtn.addEventListener("click", () => {
   transport.setSteer(0);
   transport.flushNow(true);
   updateWheelDisplay(0, 0);
-});
-
-openCalibBtn.addEventListener("click", () => {
-  showCalibrationStep1();
-  setStage("calibrate");
 });
 
 function openSettingsDrawer(): void {
@@ -364,6 +535,18 @@ invertToggleEl.addEventListener("change", () => {
   transport.sendConfigPatch({ invert: config.invert });
 });
 
+drawerFullscreenBtn.addEventListener("click", async () => {
+  if (document.fullscreenElement) {
+    try {
+      await document.exitFullscreen();
+    } catch {
+      // Ignore
+    }
+  } else {
+    await enterFullscreenAndLock();
+  }
+});
+
 drawerRecalibBtn.addEventListener("click", () => {
   closeSettingsDrawer();
   showCalibrationStep1();
@@ -378,106 +561,9 @@ steerSliderEl.addEventListener("input", () => {
   updateWheelDisplay(deg, val);
 });
 
-manualCenterBtn.addEventListener("click", () => {
-  steerSliderEl.value = "0";
-  transport.setSteer(0);
-  transport.flushNow(true);
-  updateWheelDisplay(0, 0);
-});
-
-brakeSliderEl.addEventListener("input", () => {
-  discreteBrake = Number(brakeSliderEl.value);
-  updateDiscreteReadouts();
-  transport.setDiscreteInputs(discreteThrottle, discreteBrake, discreteButtons);
-});
-
-gasSliderEl.addEventListener("input", () => {
-  discreteThrottle = Number(gasSliderEl.value);
-  updateDiscreteReadouts();
-  transport.setDiscreteInputs(discreteThrottle, discreteBrake, discreteButtons);
-});
-
-resetAllBtn.addEventListener("click", () => {
-  discreteThrottle = 0;
-  discreteBrake = 0;
-  brakeSliderEl.value = "0";
-  gasSliderEl.value = "0";
-  updateDiscreteReadouts();
-  transport.setDiscreteInputs(0, 0, discreteButtons);
-});
-
-const DUMMY_BUTTONS: Array<{ label: string; xusb: string; mask: number }> = [
-  { label: "Shift Down", xusb: "LB", mask: ButtonMask.SHIFT_DOWN },
-  { label: "Shift Up", xusb: "RB", mask: ButtonMask.SHIFT_UP },
-  { label: "DRS", xusb: "A", mask: ButtonMask.DRS },
-  { label: "Look Back", xusb: "R3", mask: ButtonMask.LOOK_BACK },
-  { label: "Pit / Pause", xusb: "START", mask: ButtonMask.PIT_PAUSE },
-  { label: "Menu", xusb: "BACK", mask: ButtonMask.MENU },
-  { label: "Btn 1", xusb: "X", mask: ButtonMask.BTN_1 },
-  { label: "Btn 2", xusb: "Y", mask: ButtonMask.BTN_2 },
-];
-
-function recomputeButtons(): void {
-  let mask = 0;
-  for (const entry of activePointers.values()) {
-    mask |= entry.mask;
-  }
-  if (mask !== discreteButtons) {
-    discreteButtons = mask;
-    transport.setDiscreteInputs(discreteThrottle, discreteBrake, discreteButtons);
-  }
-}
-
-for (const cfg of DUMMY_BUTTONS) {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "pad-btn";
-  btn.innerHTML = `<span>${cfg.label}</span><small>${cfg.xusb}</small>`;
-
-  btn.addEventListener("pointerdown", (ev) => {
-    ev.preventDefault();
-    try {
-      btn.setPointerCapture(ev.pointerId);
-    } catch {
-      // Ignore if capture is unsupported
-    }
-    activePointers.set(ev.pointerId, { mask: cfg.mask, el: btn });
-    btn.classList.add("is-pressed");
-    recomputeButtons();
-  });
-
-  const releasePointer = (ev: PointerEvent) => {
-    if (!activePointers.has(ev.pointerId)) return;
-    activePointers.delete(ev.pointerId);
-    const stillHeld = Array.from(activePointers.values()).some(
-      (entry) => entry.el === btn
-    );
-    if (!stillHeld) {
-      btn.classList.remove("is-pressed");
-    }
-    recomputeButtons();
-  };
-
-  btn.addEventListener("pointerup", releasePointer);
-  btn.addEventListener("pointercancel", releasePointer);
-  btn.addEventListener("lostpointercapture", releasePointer);
-  dummyButtonsGridEl.appendChild(btn);
-}
-
-window.addEventListener("blur", () => {
-  if (activePointers.size > 0) {
-    for (const { el } of activePointers.values()) {
-      el.classList.remove("is-pressed");
-    }
-    activePointers.clear();
-    recomputeButtons();
-  }
-});
-
 retryBtn.addEventListener("click", () => {
   transport.reconnectManual();
 });
 
 applyConfigUI();
-updateDiscreteReadouts();
 transport.connect();
