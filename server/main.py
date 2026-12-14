@@ -73,6 +73,31 @@ class ApexaServer:
             )
         return web.FileResponse(target)
 
+    def _add_public_icon_routes(self, app: web.Application) -> None:
+        public_files = (
+            "favicon.ico",
+            "favicon.svg",
+            "favicon-16.png",
+            "favicon-32.png",
+            "favicon-48.png",
+            "apple-touch-icon.png",
+            "icon-192.png",
+            "icon-512.png",
+            "maskable-512.png",
+            "site.webmanifest",
+        )
+        for filename in public_files:
+            file_path = self._dist_file(filename)
+
+            async def _serve_static(
+                request: web.Request, path: Path = file_path
+            ) -> web.StreamResponse:
+                if not path.is_file():
+                    raise web.HTTPNotFound()
+                return web.FileResponse(path)
+
+            app.router.add_get(f"/{filename}", _serve_static)
+
     async def _api_state(self, request: web.Request) -> web.Response:
         return web.json_response(self.session_manager.get_dashboard_snapshot())
 
@@ -117,6 +142,7 @@ class ApexaServer:
         app = web.Application()
         app.router.add_get("/c", self._serve_controller_html)
         app.router.add_get("/ws/controller", self.session_manager.handle_controller_ws)
+        self._add_public_icon_routes(app)
         assets_dir = self._dist_file("assets")
         if assets_dir.is_dir():
             app.router.add_static("/assets", assets_dir)
@@ -131,6 +157,7 @@ class ApexaServer:
         app.router.add_post("/api/config", self._api_update_config)
         app.router.add_post("/api/layout", self._api_update_layout)
         app.router.add_get("/ws/dashboard", self.session_manager.handle_dashboard_ws)
+        self._add_public_icon_routes(app)
         assets_dir = self._dist_file("assets")
         if assets_dir.is_dir():
             app.router.add_static("/assets", assets_dir)

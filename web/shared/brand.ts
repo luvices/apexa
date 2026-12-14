@@ -3,12 +3,19 @@
  */
 
 export const APEXA_WORDMARK_SVG = `
-<svg class="brand-wordmark" viewBox="0 0 120 32" width="108" height="28" role="img" aria-label="apexa">
-  <!-- Chevron 'a' mark -->
-  <path d="M3 25L12 7H17L22.5 25H17.6L16.3 20.6H9.9L8.2 25H3ZM11.3 16.6H15.2L13.5 11.1L11.3 16.6Z" fill="#FF5A1F"/>
-  <path d="M1 25L7.6 12.5H10.1L4.4 25H1Z" fill="#FF5A1F" opacity="0.55"/>
-  <!-- 'pexa' geometric wordmark -->
-  <text x="24" y="25" fill="#F2F4F7" font-family="Rajdhani, sans-serif" font-weight="700" font-size="25" letter-spacing="0.03em">pexa</text>
+<svg class="brand-wordmark" viewBox="0 0 860 256" width="104" height="31" role="img" aria-label="Apexa">
+  <g fill="#FF5A1F">
+    <path d="M106 44 H134 L204 204 H168 L120 90 L94 156 H58 Z"/>
+    <path d="M51 172 H87 L74 204 H36 Z"/>
+    <circle cx="120" cy="172" r="18"/>
+  </g>
+  <g fill="#F2F4F7" fill-rule="evenodd">
+    <path d="M236 76 H300 A64 64 0 1 1 300 204 H264 V240 H236 Z M264 104 H300 A36 36 0 1 1 300 176 H264 Z"/>
+    <path d="M516 152 V140 A64 64 0 1 0 507.4 172 L483.2 158 A36 36 0 0 1 418.1 152 H516 Z M418.8 126 A36 36 0 0 1 485.2 126 Z"/>
+    <path d="M542 76 H574 L648 204 H616 Z"/>
+    <path d="M616 76 H648 L574 204 H542 Z"/>
+    <path d="M772 87.1 V76 H800 V204 H772 V192.9 A64 64 0 1 1 772 87.1 Z M736 104 A36 36 0 1 0 736.1 104 Z"/>
+  </g>
 </svg>
 `.trim();
 
