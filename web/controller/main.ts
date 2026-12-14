@@ -73,6 +73,8 @@ const manualSteerWrapEl = document.getElementById("manual-steer-wrap")!;
 const steerSliderEl = document.getElementById("steer-slider") as HTMLInputElement;
 
 const rockerPedalEl = document.getElementById("item-rocker_pedal")!;
+const rockerUpIconEl = document.getElementById("rocker-up-icon")!;
+const rockerDownIconEl = document.getElementById("rocker-down-icon")!;
 const rockerGasFillEl = document.getElementById("rocker-gas-fill")!;
 const rockerGasValEl = document.getElementById("rocker-gas-val")!;
 const rockerBrakeFillEl = document.getElementById("rocker-brake-fill")!;
@@ -103,6 +105,8 @@ hudFsIconEl.innerHTML = ICONS.fullscreen;
 settingsIconEl.innerHTML = ICONS.sliders;
 closeSettingsIconEl.innerHTML = ICONS.close;
 fullscreenIconEl.innerHTML = ICONS.fullscreen;
+rockerUpIconEl.innerHTML = ICONS.arrowUp;
+rockerDownIconEl.innerHTML = ICONS.arrowDown;
 
 const params = new URLSearchParams(location.search);
 const token = params.get("t") || "";
@@ -339,21 +343,29 @@ const transport = new ControllerTransport(
       rttPillEl.textContent = "-- ms";
       hudRttEl.textContent = "-- ms";
       if (phase === "connecting" || phase === "reconnecting") {
-        setBadge("connecting", phase === "connecting" ? "Connecting" : "Reconnecting");
+        setBadge("connecting", phase === "connecting" ? "Menyambung" : "Menyambung ulang");
         headingEl.textContent =
-          phase === "connecting" ? "Establishing link" : "Connection interrupted";
-        messageEl.textContent = detail || "Connecting...";
+          phase === "connecting" ? "Menghubungkan ke PC" : "Koneksi terputus";
+        messageEl.textContent =
+          phase === "connecting"
+            ? "Memverifikasi token pairing lewat jaringan lokal."
+            : "Mencoba menyambung kembali otomatis...";
       } else {
-        setBadge("error", "Disconnected");
+        setBadge("error", "Terputus");
         headingEl.textContent =
           phase === "token_rotated"
-            ? "Token rotated"
+            ? "Token diperbarui"
             : phase === "replaced"
-              ? "Session replaced"
+              ? "Digantikan perangkat lain"
               : phase === "missing_token"
-                ? "Invalid QR link"
-                : "Connection rejected";
-        messageEl.textContent = detail || "Disconnected.";
+                ? "Link QR tidak valid"
+                : "Koneksi ditolak";
+        messageEl.textContent =
+          phase === "missing_token"
+            ? "Token pairing tidak ditemukan di URL. Scan ulang QR di Dashboard PC."
+            : phase === "replaced"
+              ? "Perangkat lain terhubung memakai link pairing yang sama."
+              : "Token pairing sudah tidak berlaku. Scan QR terbaru di Dashboard PC.";
         retryBtn.hidden = phase === "missing_token";
       }
     },
@@ -398,6 +410,8 @@ cockpitInputs.bindRockerPedal(rockerPedalEl, (out: RockerOutput) => {
   rockerGasValEl.textContent = `${gasPct}%`;
   rockerBrakeFillEl.style.height = `${brakePct}%`;
   rockerBrakeValEl.textContent = `${brakePct}%`;
+  rockerPedalEl.classList.toggle("is-gas-active", out.throttle > 0);
+  rockerPedalEl.classList.toggle("is-brake-active", out.brake > 0);
   const thumbTopPct = 50 - out.axisNorm * 42;
   rockerThumbEl.style.top = `${thumbTopPct}%`;
 });

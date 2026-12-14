@@ -30,9 +30,9 @@
 
       <!-- Step 0: Connection / Error Status -->
       <section id="status-card" class="card status-card" aria-live="polite">
-        <h1 id="stage-heading" class="stage-heading">Establishing link</h1>
+        <h1 id="stage-heading" class="stage-heading">Menghubungkan ke PC</h1>
         <p id="stage-message" class="stage-message">
-          Authenticating pairing token with your PC.
+          Memverifikasi token pairing lewat jaringan lokal.
         </p>
 
         <div class="telemetry-row">
@@ -41,22 +41,22 @@
             <strong id="rtt-value" class="box-value tabular">-- ms</strong>
           </div>
           <div class="telemetry-box">
-            <span class="box-label">Controller Slot</span>
+            <span class="box-label">Slot Controller</span>
             <strong id="slot-value" class="box-value tabular">#--</strong>
           </div>
         </div>
 
         <button id="retry-btn" class="btn-primary" type="button" hidden>
-          Reconnect
+          Sambung Ulang
         </button>
       </section>
 
       <!-- Step 1: Start & Sensor Permission Gesture -->
       <section id="start-card" class="card start-card" hidden>
-        <span class="step-kicker">READY TO RACE</span>
-        <h1 class="stage-heading">Aktifkan Setir & Layar Penuh</h1>
+        <span class="step-kicker">SIAP BALAPAN</span>
+        <h1 class="stage-heading">Aktifkan Setir &amp; Layar Penuh</h1>
         <p class="stage-message">
-          Tampilan otomatis horizontal walau rotation lock HP aktif. Tap Mulai untuk izin sensor dan wake lock.
+          Layar otomatis horizontal meski rotation lock HP aktif. Tap Mulai untuk izin sensor gerak dan wake lock.
         </p>
         <div id="sensor-error-box" class="inline-alert" role="alert" hidden>
           <span id="sensor-error-text"></span>
@@ -176,7 +176,10 @@
           <div id="item-rocker_pedal" class="cockpit-item rocker-pedal" role="slider" aria-label="Gas up and brake down pedal">
             <div class="rocker-half is-gas">
               <div id="rocker-gas-fill" class="rocker-fill is-gas"></div>
-              <span class="rocker-label">GAS</span>
+              <span class="rocker-label-row">
+                <span id="rocker-up-icon" class="rocker-arrow"></span>
+                <span class="rocker-label">GAS</span>
+              </span>
               <strong id="rocker-gas-val" class="rocker-val tabular">0%</strong>
             </div>
             <div class="rocker-center-line" aria-hidden="true"></div>
@@ -184,7 +187,10 @@
             <div class="rocker-half is-brake">
               <div id="rocker-brake-fill" class="rocker-fill is-brake"></div>
               <strong id="rocker-brake-val" class="rocker-val tabular">0%</strong>
-              <span class="rocker-label">BRAKE</span>
+              <span class="rocker-label-row">
+                <span id="rocker-down-icon" class="rocker-arrow"></span>
+                <span class="rocker-label">BRAKE</span>
+              </span>
             </div>
           </div>
 
@@ -240,8 +246,8 @@
         hidden
       >
         <div class="drawer-head">
-          <h2 id="settings-title" class="drawer-title">Drive Menu</h2>
-          <button id="close-settings-btn" class="btn-icon-only" type="button" aria-label="Close menu">
+          <h2 id="settings-title" class="drawer-title">Menu Drive</h2>
+          <button id="close-settings-btn" class="btn-icon-only" type="button" aria-label="Tutup menu">
             <span id="close-settings-icon"></span>
           </button>
         </div>
@@ -249,10 +255,10 @@
         <div class="drawer-body">
           <label class="toggle-row" for="invert-toggle">
             <div>
-              <strong>Invert Steering</strong>
-              <span>Balik arah kiri dan kanan</span>
+              <strong>Invert Setir</strong>
+              <span>Balik arah belok kiri dan kanan</span>
             </div>
-            <input id="invert-toggle" class="switch-input" type="checkbox" />
+            <input id="invert-toggle" class="apex-switch" type="checkbox" />
           </label>
 
           <button id="drawer-flip-btn" class="btn-secondary" type="button">

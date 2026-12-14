@@ -38,19 +38,23 @@ body {
   width: 100dvh;
   height: 100dvw;
   padding: max(var(--space-2), env(safe-area-inset-right))
-    max(var(--space-2), env(safe-area-inset-bottom))
+    max(var(--space-4), env(safe-area-inset-bottom))
     max(var(--space-2), env(safe-area-inset-left))
-    max(var(--space-2), env(safe-area-inset-top));
+    max(var(--space-4), env(safe-area-inset-top));
   transform: translate(-50%, -50%) rotate(90deg);
   transform-origin: center center;
 }
 
 .controller-shell.is-virtual-landscape.is-flipped {
   padding: max(var(--space-2), env(safe-area-inset-left))
-    max(var(--space-2), env(safe-area-inset-top))
+    max(var(--space-4), env(safe-area-inset-top))
     max(var(--space-2), env(safe-area-inset-right))
-    max(var(--space-2), env(safe-area-inset-bottom));
+    max(var(--space-4), env(safe-area-inset-bottom));
   transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.controller-shell.is-virtual-landscape .ctrl-header {
+  max-width: 580px;
 }
 
 .ctrl-header {
@@ -279,7 +283,7 @@ body {
 }
 
 .cockpit-topbar {
-  height: 36px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -288,7 +292,7 @@ body {
 }
 
 .hud-chip {
-  height: 32px;
+  height: 38px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--surface);
@@ -302,7 +306,7 @@ body {
 }
 
 .drive-toast {
-  padding: 4px var(--space-3);
+  padding: 6px var(--space-3);
   border-radius: var(--radius-pill);
   background: rgba(240, 68, 56, 0.2);
   border: 1px solid var(--error);
@@ -323,8 +327,8 @@ body {
 }
 
 .hud-btn {
-  min-height: 34px;
-  min-width: 44px;
+  min-height: 44px;
+  min-width: 48px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-pill);
   border: 1px solid var(--border);
@@ -374,9 +378,9 @@ body {
 }
 
 .wheel-svg {
-  width: min(100%, 108px);
+  width: min(100%, 126px);
   height: auto;
-  max-height: 64%;
+  max-height: 70%;
   will-change: transform;
 }
 
@@ -446,6 +450,14 @@ body {
   border-color: var(--text-secondary);
 }
 
+.rocker-pedal.is-gas-active {
+  border-color: var(--success);
+}
+
+.rocker-pedal.is-brake-active {
+  border-color: var(--error);
+}
+
 .rocker-half {
   position: relative;
   flex: 1;
@@ -456,6 +468,26 @@ body {
   gap: 2px;
   pointer-events: none;
   overflow: hidden;
+}
+
+.rocker-label-row {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rocker-arrow {
+  display: inline-flex;
+}
+
+.rocker-half.is-gas .rocker-arrow {
+  color: var(--success);
+}
+
+.rocker-half.is-brake .rocker-arrow {
+  color: var(--error);
 }
 
 .rocker-fill {
@@ -664,8 +696,8 @@ body {
 }
 
 .btn-icon-only {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--surface-elevated);
@@ -701,12 +733,6 @@ body {
   display: block;
   font-size: 11px;
   color: var(--text-secondary);
-}
-
-.switch-input {
-  width: 22px;
-  height: 22px;
-  accent-color: var(--accent);
 }
 
 .ios-fs-guide {

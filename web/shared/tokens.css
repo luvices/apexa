@@ -97,6 +97,46 @@ input:disabled {
   font-variant-numeric: tabular-nums;
 }
 
+/* Custom accessible motorsport switch (replaces browser default white checkbox) */
+.apex-switch {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 44px;
+  height: 24px;
+  margin: 0;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.apex-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  transition: transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.apex-switch:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.apex-switch:checked::after {
+  transform: translateX(20px);
+  background: #0a0b0d;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

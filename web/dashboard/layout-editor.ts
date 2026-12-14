@@ -211,5 +211,27 @@ export class DashboardLayoutEditor {
     this.inspectorLabelEl.textContent = `${selMeta.label} (${selRect.x}%, ${selRect.y}%)`;
     this.toggleVisBtn.disabled = selMeta.kind === "pedal";
     this.toggleVisBtn.textContent = selRect.visible ? "Hide" : "Show";
+
+    const activeSize =
+      selMeta.kind === "pedal"
+        ? selRect.w <= 17
+          ? "s"
+          : selRect.w <= 22
+            ? "m"
+            : "l"
+        : selMeta.kind === "wheel"
+          ? selRect.w <= 23
+            ? "s"
+            : selRect.w <= 29
+              ? "m"
+              : "l"
+          : selRect.w <= 10
+            ? "s"
+            : selRect.w <= 13
+              ? "m"
+              : "l";
+    for (const btn of this.sizeButtons) {
+      btn.classList.toggle("is-active", btn.dataset.layoutSize === activeSize);
+    }
   }
 }

@@ -41,7 +41,7 @@
           </div>
 
           <div id="qr-frame" class="qr-frame" aria-live="polite">
-            <div class="qr-loading">Generating QR...</div>
+            <div class="qr-loading">Preparing pairing QR...</div>
           </div>
 
           <div class="field-group">
@@ -57,7 +57,7 @@
                 class="url-input tabular"
                 type="text"
                 readonly
-                value="Loading..."
+                value="Preparing URL..."
               />
               <button id="copy-url-btn" class="btn btn-secondary" type="button">
                 <span id="copy-icon" class="btn-icon"></span>
@@ -147,7 +147,7 @@
           <article id="connected-panel" class="card live-panel" hidden>
             <div class="live-header">
               <div class="live-title-group">
-                <span class="connected-badge">LIVE TELEMETRY</span>
+                <span class="live-kicker">LIVE TELEMETRY</span>
                 <h2 id="connected-device-title" class="stage-title">Phone connected</h2>
               </div>
               <div class="telemetry-pills">
@@ -252,7 +252,7 @@
 
               <label class="inline-toggle" for="tune-invert">
                 <span>Invert steering direction</span>
-                <input id="tune-invert" class="switch-input" type="checkbox" />
+                <input id="tune-invert" class="apex-switch" type="checkbox" />
               </label>
 
               <details class="advanced-box">

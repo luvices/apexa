@@ -122,5 +122,13 @@ export function drawTelemetryChart(
   ctx.fillStyle = grad;
   ctx.fill();
 
+  // Active endpoint dot and current value tag
+  const endX = xForTime(last.t);
+  const endY = yForMs(last.ms);
+  ctx.fillStyle = last.ms > 40 ? "#F5A524" : "#22D3EE";
+  ctx.beginPath();
+  ctx.arc(endX, endY, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.restore();
 }
