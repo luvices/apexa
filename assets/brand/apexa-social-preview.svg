@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-labelledby="title">
+  <title id="title">Apexa social preview</title>
+  <rect width="1280" height="640" fill="#0A0B0D"/>
+  <!-- Corner track geometry -->
+  <path d="M760 640 C860 360 1010 175 1280 120" fill="none" stroke="#14171B" stroke-width="112"/>
+  <path d="M792 640 C890 375 1030 198 1280 144" fill="none" stroke="#FF5A1F" stroke-width="5" stroke-dasharray="14 10" opacity="0.7"/>
+  <circle cx="1012" cy="264" r="11" fill="#22D3EE"/>
+  <!-- Apexa Lockup -->
+  <g transform="translate(92, 130) scale(0.95)">
+    <g fill="#FF5A1F">
+      <path d="M106 44 H134 L204 204 H168 L120 90 L94 156 H58 Z"/>
+      <path d="M51 172 H87 L74 204 H36 Z"/>
+      <circle cx="120" cy="172" r="18"/>
+    </g>
+    <g fill="#F2F4F7" fill-rule="evenodd">
+      <path d="M236 76 H300 A64 64 0 1 1 300 204 H264 V240 H236 Z M264 104 H300 A36 36 0 1 1 300 176 H264 Z"/>
+      <path d="M516 152 V140 A64 64 0 1 0 507.4 172 L483.2 158 A36 36 0 0 1 418.1 152 H516 Z M418.8 126 A36 36 0 0 1 485.2 126 Z"/>
+      <path d="M542 76 H574 L648 204 H616 Z"/>
+      <path d="M616 76 H648 L574 204 H542 Z"/>
+      <path d="M772 87.1 V76 H800 V204 H772 V192.9 A64 64 0 1 1 772 87.1 Z M736 104 A36 36 0 1 0 736.1 104 Z"/>
+    </g>
+  </g>
+  <text x="126" y="424" fill="#F2F4F7" font-family="Inter, Segoe UI, sans-serif" font-weight="600" font-size="36">Find your apex.</text>
+  <text x="126" y="476" fill="#8B95A1" font-family="Inter, Segoe UI, sans-serif" font-weight="400" font-size="24">Turn your phone into a virtual Xbox 360 racing wheel via browser.</text>
+  <!-- Telemetry footer strip -->
+  <rect x="126" y="530" width="220" height="44" rx="22" fill="#14171B" stroke="#2A2F36" stroke-width="2"/>
+  <circle cx="152" cy="552" r="6" fill="#22C55E"/>
+  <text x="170" y="558" fill="#F2F4F7" font-family="Inter, Segoe UI, sans-serif" font-weight="600" font-size="16">120 Hz WSS Input</text>
+  <rect x="364" y="530" width="228" height="44" rx="22" fill="#14171B" stroke="#2A2F36" stroke-width="2"/>
+  <circle cx="390" cy="552" r="6" fill="#22D3EE"/>
+  <text x="408" y="558" fill="#F2F4F7" font-family="Inter, Segoe UI, sans-serif" font-weight="600" font-size="16">Zero Mobile App</text>
+</svg>

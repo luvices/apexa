@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Apexa symbol</title>
+  <path fill="#FF5A1F" d="M110 24 H146 L232 232 H184 L128 90 L98 166 H52 Z"/>
+  <path fill="#FF5A1F" d="M44 186 H90 L72 232 H24 Z"/>
+  <circle cx="128" cy="186" r="24" fill="#FF5A1F"/>
+</svg>

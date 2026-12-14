@@ -1,0 +1,15 @@
+<svg fill="#000000" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 256" width="860" height="256" role="img" aria-labelledby="title"><title>Apexa logo</title>
+  <title id="title">Apexa logo horizontal (dark background)</title>
+  <g id="symbol" fill="#000000">
+    <path d="M106 44 H134 L204 204 H168 L120 90 L94 156 H58 Z"/>
+    <path d="M51 172 H87 L74 204 H36 Z"/>
+    <circle cx="120" cy="172" r="18"/>
+  </g>
+  <g id="wordmark" fill="#000000" fill-rule="evenodd">
+    <path d="M236 76 H300 A64 64 0 1 1 300 204 H264 V240 H236 Z M264 104 H300 A36 36 0 1 1 300 176 H264 Z"/>
+    <path d="M516 152 V140 A64 64 0 1 0 507.4 172 L483.2 158 A36 36 0 0 1 418.1 152 H516 Z M418.8 126 A36 36 0 0 1 485.2 126 Z"/>
+    <path d="M542 76 H574 L648 204 H616 Z"/>
+    <path d="M616 76 H648 L574 204 H542 Z"/>
+    <path d="M772 87.1 V76 H800 V204 H772 V192.9 A64 64 0 1 1 772 87.1 Z M736 104 A36 36 0 1 0 736.1 104 Z"/>
+  </g>
+</svg>

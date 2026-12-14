@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-labelledby="title">
+  <title id="title">Apexa README banner</title>
+  <rect width="1280" height="360" rx="16" fill="#0A0B0D"/>
+  <rect x="1" y="1" width="1278" height="358" rx="15" fill="none" stroke="#2A2F36" stroke-width="2"/>
+  <!-- Subtle racing-line geometric arc leading to the apex -->
+  <path d="M780 358 C880 210 1020 92 1278 64" fill="none" stroke="#1C2026" stroke-width="56"/>
+  <path d="M810 358 C905 215 1035 104 1278 78" fill="none" stroke="#FF5A1F" stroke-width="4" stroke-dasharray="10 8" opacity="0.65"/>
+  <circle cx="1018" cy="146" r="8" fill="#22D3EE"/>
+  <!-- Apexa Horizontal Lockup (scaled 0.72x at x=76, y=54) -->
+  <g transform="translate(76, 54) scale(0.72)">
+    <g fill="#FF5A1F">
+      <path d="M106 44 H134 L204 204 H168 L120 90 L94 156 H58 Z"/>
+      <path d="M51 172 H87 L74 204 H36 Z"/>
+      <circle cx="120" cy="172" r="18"/>
+    </g>
+    <g fill="#F2F4F7" fill-rule="evenodd">
+      <path d="M236 76 H300 A64 64 0 1 1 300 204 H264 V240 H236 Z M264 104 H300 A36 36 0 1 1 300 176 H264 Z"/>
+      <path d="M516 152 V140 A64 64 0 1 0 507.4 172 L483.2 158 A36 36 0 0 1 418.1 152 H516 Z M418.8 126 A36 36 0 0 1 485.2 126 Z"/>
+      <path d="M542 76 H574 L648 204 H616 Z"/>
+      <path d="M616 76 H648 L574 204 H542 Z"/>
+      <path d="M772 87.1 V76 H800 V204 H772 V192.9 A64 64 0 1 1 772 87.1 Z M736 104 A36 36 0 1 0 736.1 104 Z"/>
+    </g>
+  </g>
+  <!-- Tagline & product line -->
+  <text x="104" y="268" fill="#F2F4F7" font-family="Inter, Segoe UI, sans-serif" font-weight="600" font-size="24">Find your apex.</text>
+  <text x="104" y="302" fill="#8B95A1" font-family="Inter, Segoe UI, sans-serif" font-weight="400" font-size="17">Low-latency phone steering wheel and analog pedals for Windows racing sims.</text>
+</svg>
